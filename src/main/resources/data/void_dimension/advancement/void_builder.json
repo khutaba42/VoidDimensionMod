@@ -1,0 +1,45 @@
+{
+  "parent": "void_dimension:monolithic_power",
+  "display": {
+    "icon": {
+      "id": "minecraft:crafting_table"
+    },
+    "title": "Void Homestead",
+    "description": "Set up a crafting station in the Void Dimension — you're settling in.",
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "in_void": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "dimension": "void_dimension:the_void"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "has_crafting_table": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "block": "minecraft:crafting_table"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "in_void"
+    ],
+    [
+      "has_crafting_table"
+    ]
+  ]
+}

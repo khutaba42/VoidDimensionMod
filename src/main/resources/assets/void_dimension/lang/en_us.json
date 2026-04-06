@@ -1,16 +1,29 @@
 {
   "dimension.void_dimension.the_void": "The Void",
-  
+
   "block.void_dimension.void_monolith": "Void Monolith",
-  
+  "block.void_dimension.void_levitator": "Void Levitator",
+
   "item.void_dimension.void_teleporter": "Void Teleporter",
 
   "advancements.void_dimension.root.title": "The Void Awaits",
   "advancements.void_dimension.root.description": "Acquire a Void Teleporter to begin your journey.",
-  
+
   "advancements.void_dimension.enter_the_void.title": "Into the Abyss",
   "advancements.void_dimension.enter_the_void.description": "Step foot into the Void Dimension for the first time.",
 
   "advancements.void_dimension.monolithic_power.title": "Ancient Resonance",
-  "advancements.void_dimension.monolithic_power.description": "Place a Void Monolith to anchor your presence in the abyss."
+  "advancements.void_dimension.monolithic_power.description": "Place a Void Monolith to anchor your presence in the abyss.",
+
+  "advancements.void_dimension.safety_net.title": "Defying Gravity",
+  "advancements.void_dimension.safety_net.description": "Place a Void Levitator to protect against the endless fall.",
+
+  "advancements.void_dimension.augment_block.title": "Echo Enhancement",
+  "advancements.void_dimension.augment_block.description": "Use an Echo Shard to augment a Void block.",
+
+  "advancements.void_dimension.return_trip.title": "Round Trip",
+  "advancements.void_dimension.return_trip.description": "Return from the Void Dimension back to the Overworld.",
+
+  "advancements.void_dimension.void_builder.title": "Void Homestead",
+  "advancements.void_dimension.void_builder.description": "Set up a crafting station in the Void Dimension — you're settling in."
 }

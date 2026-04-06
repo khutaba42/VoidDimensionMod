@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "EFE",
+    "FPF",
+    "EFE"
+  ],
+  "key": {
+    "E": { "item": "minecraft:end_stone" },
+    "F": { "item": "minecraft:feather" },
+    "P": { "item": "minecraft:phantom_membrane" }
+  },
+  "result": {
+    "count": 1,
+    "id": "void_dimension:void_levitator"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "parent": "void_dimension:enter_the_void",
+  "display": {
+    "icon": {
+      "id": "void_dimension:void_teleporter"
+    },
+    "title": "Round Trip",
+    "description": "Return from the Void Dimension back to the Overworld.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "returned_from_void": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "from": "void_dimension:the_void",
+        "to": "minecraft:overworld"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "returned_from_void"
+    ]
+  ]
+}

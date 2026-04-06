@@ -1,0 +1,26 @@
+{
+  "parent": "void_dimension:enter_the_void",
+  "display": {
+    "icon": {
+      "id": "void_dimension:void_levitator"
+    },
+    "title": "Defying Gravity",
+    "description": "Place a Void Levitator to protect against the endless fall.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "placed_levitator": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "block": "void_dimension:void_levitator"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "placed_levitator"
+    ]
+  ]
+}
