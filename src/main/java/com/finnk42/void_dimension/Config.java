@@ -19,11 +19,6 @@ public class Config {
     public static final ModConfigSpec.IntValue MULTIPLAYER_PLAYER_THRESHOLD;
 
     // ── Levitator Settings ──
-    public static final ModConfigSpec.IntValue LEVITATOR_BASE_RANGE;
-    public static final ModConfigSpec.IntValue LEVITATOR_RANGE_PER_LEVEL;
-    public static final ModConfigSpec.IntValue LEVITATOR_MAX_AUGMENT_LEVEL;
-    public static final ModConfigSpec.IntValue LEVITATOR_VERTICAL_RANGE;
-    public static final ModConfigSpec.DoubleValue LEVITATOR_LIFT_STRENGTH;
     public static final ModConfigSpec.BooleanValue LEVITATOR_PARTICLES_ENABLED;
 
     static {
@@ -71,26 +66,6 @@ public class Config {
 
         // ── Levitator ──
         BUILDER.push("Levitator Settings");
-
-        LEVITATOR_BASE_RANGE = BUILDER
-                .comment("Horizontal radius (in blocks) of the anti-gravity field at augment level 0")
-                .defineInRange("baseRange", 8, 1, 32);
-
-        LEVITATOR_RANGE_PER_LEVEL = BUILDER
-                .comment("Additional horizontal radius per augmentation level")
-                .defineInRange("rangePerLevel", 4, 1, 16);
-
-        LEVITATOR_MAX_AUGMENT_LEVEL = BUILDER
-                .comment("Maximum augmentation level for the levitator")
-                .defineInRange("maxAugmentLevel", 4, 1, 8);
-
-        LEVITATOR_VERTICAL_RANGE = BUILDER
-                .comment("How many blocks above (and below) the levitator the anti-gravity field extends")
-                .defineInRange("verticalRange", 32, 4, 128);
-
-        LEVITATOR_LIFT_STRENGTH = BUILDER
-                .comment("Upward velocity applied to entities each tick (0.05 = gentle float, 0.15 = strong lift)")
-                .defineInRange("liftStrength", 0.08, 0.01, 0.5);
 
         LEVITATOR_PARTICLES_ENABLED = BUILDER
                 .comment("Whether the levitator should emit ambient particles when active")

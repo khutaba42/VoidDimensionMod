@@ -1,6 +1,5 @@
 package com.finnk42.void_dimension.block;
 
-import com.finnk42.void_dimension.Config;
 import com.finnk42.void_dimension.block.entity.VoidLevitatorBlockEntity;
 import com.finnk42.void_dimension.init.ModBlockEntities;
 import com.finnk42.void_dimension.init.ModConstants;
@@ -9,13 +8,11 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -100,19 +97,20 @@ public class VoidLevitatorBlock extends BaseEntityBlock {
             if (!level.isClientSide()) {
                 BlockEntity be = level.getBlockEntity(pos);
                 if (be instanceof VoidLevitatorBlockEntity levitatorBE) {
-                    if (levitatorBE.augment()) {
+                    if (levitatorBE.addShard()) {
                         // Consume one echo shard
                         if (!player.isCreative()) {
                             stack.shrink(1);
                         }
                         // Feedback
-                        level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1.0F, 1.0F + (levitatorBE.getAugmentLevel() * 0.15F));
+                        int d = levitatorBE.getDiameter();
+                        level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1.0F, 1.0F + (levitatorBE.getShardTier() * 0.15F));
                         player.displayClientMessage(
-                                Component.literal("Levitator augmented to level " + levitatorBE.getAugmentLevel())
+                                Component.literal("Levitator upgraded to tier " + levitatorBE.getShardTier() + " (" + d + "\u00D7" + d + " range)")
                                         .withStyle(ChatFormatting.AQUA), true);
                     } else {
                         player.displayClientMessage(
-                                Component.literal("Levitator is at maximum augmentation")
+                                Component.literal("Levitator is at maximum tier")
                                         .withStyle(ChatFormatting.RED), true);
                     }
                 }
@@ -131,16 +129,14 @@ public class VoidLevitatorBlock extends BaseEntityBlock {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof VoidLevitatorBlockEntity levitatorBE) {
                 boolean active = state.getValue(ACTIVE);
-                int augLevel = levitatorBE.getAugmentLevel();
-                int range = Config.LEVITATOR_BASE_RANGE.get() + (augLevel * Config.LEVITATOR_RANGE_PER_LEVEL.get());
+                int tier = levitatorBE.getShardTier();
+                int d = levitatorBE.getDiameter();
 
-                player.displayClientMessage(Component.literal("── Void Levitator ──").withStyle(ChatFormatting.AQUA), false);
+                player.displayClientMessage(Component.literal("\u2500\u2500 Void Levitator \u2500\u2500").withStyle(ChatFormatting.AQUA), false);
                 player.displayClientMessage(Component.literal("Status: " + (active ? "Active" : "Inactive"))
                         .withStyle(active ? ChatFormatting.GREEN : ChatFormatting.GRAY), false);
-                player.displayClientMessage(Component.literal("Augment Level: " + augLevel + "/" + Config.LEVITATOR_MAX_AUGMENT_LEVEL.get())
+                player.displayClientMessage(Component.literal("Range Tier: " + tier + "/" + VoidLevitatorBlockEntity.MAX_TIER + " (" + d + "\u00D7" + d + " blocks)")
                         .withStyle(ChatFormatting.LIGHT_PURPLE), false);
-                player.displayClientMessage(Component.literal("Range: " + range + " blocks")
-                        .withStyle(ChatFormatting.YELLOW), false);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
@@ -152,7 +148,10 @@ public class VoidLevitatorBlock extends BaseEntityBlock {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock())) {
-            // Nothing to unforce for the levitator (it doesn't chunk-load), just clean up
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be instanceof VoidLevitatorBlockEntity levitatorBE) {
+                levitatorBE.releaseAll();
+            }
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }
