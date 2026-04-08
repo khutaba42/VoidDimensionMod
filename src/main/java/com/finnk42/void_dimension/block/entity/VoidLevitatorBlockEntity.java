@@ -20,12 +20,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 public class VoidLevitatorBlockEntity extends BlockEntity {
@@ -45,21 +43,6 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
 
     // Entities currently managed by the field (entered from above while falling)
     private final Set<Integer> capturedEntities = new HashSet<>();
-
-    // ── Physics Constants ──
-    private static final double PLAYER_GRAVITY  = 0.08;   // MC default gravity/tick for living entities
-    private static final double ITEM_H_DRAG     = 0.9;    // horizontal drag per tick (items)
-    private static final double WALK_H_DRAG     = 0.85;   // horizontal drag per tick (players, not sprinting)
-    private static final double SPRINT_H_DRAG   = 0.95;   // horizontal drag per tick (players, sprinting)
-    private static final double MAX_ASCENT      = 0.15;   // max upward speed during ascent phase
-    private static final double ASCENT_K        = 0.4;    // gap-proportional ascent scaling
-    private static final double SNAP            = 0.06;   // snap-to-position distance (items)
-    private static final double P_SNAP          = 0.15;   // snap-to-position distance (players, larger to absorb gravity drift)
-    private static final double FLOAT_VEL_GATE  = -0.12;  // at top: vel above this = floating, below = genuinely falling
-    private static final double JUMP_VEL_GATE   = 0.08;   // at top: vel above this = jumping out
-    private static final double LAUNCH_Y        = 0.5;    // sprint-launch vertical impulse
-    private static final double LAUNCH_H_MULT   = 2.0;    // sprint-launch horizontal multiplier
-    private static final double SPRINT_MIN_H    = 0.05;   // minimum horizontal speed to trigger launch
 
     public VoidLevitatorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.VOID_LEVITATOR_BE.get(), pos, state);
@@ -81,29 +64,33 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
         return true;
     }
 
-    // ── Field Geometry ──
-    // The field is exactly 1 block tall at the block's Y level.
-    // Top = blockY + 1, Bottom = blockY.  Entities float at the top.
+    // ══════════════════════════════════════════════════════════════
+    //  Field Geometry — public accessors used by FieldItemHandler
+    //  and FieldPlayerHandler so each handler can stay independent.
+    // ══════════════════════════════════════════════════════════════
 
-    private double top() { return worldPosition.getY() + 1.0; }
-    private double bot() { return (double) worldPosition.getY(); }
+    public double fieldTop()     { return worldPosition.getY() + 1.0; }
+    public double fieldBot()     { return (double) worldPosition.getY(); }
+    public double fieldCenterX() { return worldPosition.getX() + 0.5; }
+    public double fieldCenterZ() { return worldPosition.getZ() + 0.5; }
 
-    private boolean inHoriz(Entity e) {
+    public boolean inHoriz(Entity e) {
         int r = getRange();
-        double cx = worldPosition.getX() + 0.5, cz = worldPosition.getZ() + 0.5;
+        double cx = fieldCenterX(), cz = fieldCenterZ();
         return e.getX() >= cx - r && e.getX() <= cx + r
             && e.getZ() >= cz - r && e.getZ() <= cz + r;
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  SERVER TICK
-    //
-    //  For each entity in (or just above) the field:
-    //    - Items:   decelerate -> ascend -> float at top boundary
-    //    - Players: decelerate -> ascend -> float / sprint-launch
-    //
-    //  Only entities falling from above are captured (velY < 0).
-    //  Entities rising from below are left alone.
+    //  Captured-entity bookkeeping — shared between both handlers
+    // ══════════════════════════════════════════════════════════════
+
+    public boolean isCaptured(int entityId)  { return capturedEntities.contains(entityId); }
+    public void    addCaptured(int entityId) { capturedEntities.add(entityId); }
+    public void    removeCaptured(int entityId) { capturedEntities.remove(entityId); }
+
+    // ══════════════════════════════════════════════════════════════
+    //  SERVER TICK — delegates to FieldItemHandler & FieldPlayerHandler
     // ══════════════════════════════════════════════════════════════
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, VoidLevitatorBlockEntity be) {
@@ -114,205 +101,21 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
 
         // Scan area: field + 1-block horizontal buffer + 2 blocks above (catch fast fallers)
         AABB scan = new AABB(
-                cx - r - 1, be.bot() - 1, cz - r - 1,
-                cx + r + 1, be.top() + 2, cz + r + 1);
+                cx - r - 1, be.fieldBot() - 1, cz - r - 1,
+                cx + r + 1, be.fieldTop() + 2, cz + r + 1);
 
         Set<Integer> alive = new HashSet<>();
 
         for (Entity entity : level.getEntities(null, scan)) {
             if (entity.isRemoved()) continue;
             if (entity instanceof ItemEntity item)
-                be.tickItem(item, alive);
+                FieldItemHandler.tick(be, item, alive);
             else if (entity instanceof Player player && !player.isSpectator())
-                be.tickPlayer(player, alive);
+                FieldPlayerHandler.tick(be, player, alive);
         }
 
         // Purge IDs for entities that left the scan area or despawned
         be.capturedEntities.retainAll(alive);
-    }
-
-    // ── Item: decelerate -> ascend -> float ──────────────────────
-    //
-    //  Uses setNoGravity(true) while captured so our velocity sticks
-    //  between ticks (MC item gravity is 0.04/tick and would undo our
-    //  setDeltaMovement otherwise, causing oscillation).
-    //
-    //  Deceleration formula (constant decel to stop at bottom):
-    //    a = v^2 / (2 * dist)
-    //    newVel = vel + a          (clamped to <= 0)
-
-    private void tickItem(ItemEntity item, Set<Integer> alive) {
-        int id = item.getId();
-        Vec3 vel = item.getDeltaMovement();
-        double y  = item.getY();
-        boolean captured = capturedEntities.contains(id);
-
-        // ── Release if drifted out of horizontal bounds ──
-        if (captured && !inHoriz(item)) {
-            capturedEntities.remove(id);
-            item.setNoGravity(false);
-            item.hurtMarked = true;
-            return;
-        }
-
-        // ── Re-acquire after chunk reload (item still has noGravity from before) ──
-        if (!captured && inHoriz(item) && item.isNoGravity() && y >= top() - 0.2 && y <= top() + 0.1) {
-            capturedEntities.add(id);
-            captured = true;
-        }
-
-        // ── Capture new items entering from above ──
-        if (!captured && inHoriz(item) && vel.y < 0 && y <= top() + 0.1 && y >= bot() - 0.5) {
-            capturedEntities.add(id);
-            captured = true;
-        }
-
-        if (!captured) return;
-
-        alive.add(id);
-        item.setNoGravity(true);
-        item.fallDistance = 0f;
-        item.hurtMarked = true;
-        extendLifespan(item);
-
-        double hx = vel.x * ITEM_H_DRAG;
-        double hz = vel.z * ITEM_H_DRAG;
-        double top = top(), bot = bot();
-
-        // ▸ FLOATING — at (or very near) top with non-negative velocity
-        if (y >= top - SNAP && vel.y >= 0) {
-            item.setPos(item.getX(), top, item.getZ());
-            item.setDeltaMovement(hx, 0, hz);
-            return;
-        }
-
-        // ▸ DECELERATING — still falling (velY < 0)
-        if (vel.y < 0) {
-            double dist = y - bot;
-            if (dist <= SNAP) {
-                // Close to bottom — snap, begin ascent next tick
-                item.setPos(item.getX(), bot, item.getZ());
-                item.setDeltaMovement(hx, 0, hz);
-            } else {
-                double decel = (vel.y * vel.y) / (2.0 * dist);
-                double nv = vel.y + decel;
-                item.setDeltaMovement(hx, Math.min(nv, 0), hz);
-            }
-            return;
-        }
-
-        // ▸ ASCENDING — below top, moving upward or stationary
-        double gap = top - y;
-        if (gap <= SNAP) {
-            item.setPos(item.getX(), top, item.getZ());
-            item.setDeltaMovement(hx, 0, hz);
-        } else {
-            double up = Math.min(MAX_ASCENT, gap * ASCENT_K);
-            item.setDeltaMovement(hx, up, hz);
-        }
-    }
-
-    // ── Player: decelerate -> ascend -> float / sprint-launch ────
-    //
-    //  NO potion effects, NO teleportation — physics only.
-    //  Uses setOnGround(true) at the float position so the player
-    //  can walk and jump normally.  Gravity compensation (+0.08)
-    //  is added during decel/ascent because MC applies gravity
-    //  after the entity moves each tick.
-
-    private void tickPlayer(Player player, Set<Integer> alive) {
-        int id = player.getId();
-        Vec3 vel = player.getDeltaMovement();
-        double y  = player.getY();
-        boolean captured = capturedEntities.contains(id);
-
-        // ── Release if out of horizontal bounds ──
-        if (captured && !inHoriz(player)) {
-            capturedEntities.remove(id);
-            return;
-        }
-
-        // ── Capture players entering from above ──
-        if (!captured && inHoriz(player) && vel.y < 0 && y <= top() + 0.1 && y >= bot() - 0.5) {
-            capturedEntities.add(id);
-            captured = true;
-        }
-
-        if (!captured) return;
-
-        alive.add(id);
-        player.fallDistance = 0f;
-        player.hurtMarked = true;
-
-        boolean sprinting = player.isSprinting();
-        double drag = sprinting ? SPRINT_H_DRAG : WALK_H_DRAG;
-        double hx = vel.x * drag;
-        double hz = vel.z * drag;
-        double top = top(), bot = bot();
-
-        // ─────────────────────────────────────────────
-        //  TOP ZONE — player is at or near the top boundary
-        // ─────────────────────────────────────────────
-        if (y >= top - P_SNAP) {
-
-            // Jumping — let vanilla physics take over, release
-            if (vel.y > JUMP_VEL_GATE) {
-                capturedEntities.remove(id);
-                return;
-            }
-
-            // Genuinely falling fast — skip to deceleration code below
-            if (vel.y < FLOAT_VEL_GATE) {
-                // fall through (don't return)
-            } else {
-                // ▸ SPRINT-LAUNCH: sprinting + meaningful horizontal velocity
-                Vec3 horiz = new Vec3(vel.x, 0, vel.z);
-                if (sprinting && horiz.length() > SPRINT_MIN_H) {
-                    Vec3 dir = horiz.normalize();
-                    double speed = horiz.length() * LAUNCH_H_MULT;
-                    player.setDeltaMovement(dir.x * speed, LAUNCH_Y, dir.z * speed);
-                    capturedEntities.remove(id);
-                    player.hurtMarked = true;
-                    return;
-                }
-
-                // ▸ NORMAL FLOAT: invisible floor
-                player.setPos(player.getX(), top, player.getZ());
-                player.setDeltaMovement(hx, 0, hz);
-                player.setOnGround(true);
-                return;
-            }
-        }
-
-        // ─────────────────────────────────────────────
-        //  DECELERATING — falling inside (or into) the field
-        // ─────────────────────────────────────────────
-        if (vel.y < 0) {
-            double dist = y - bot;
-            if (dist <= SNAP) {
-                player.setPos(player.getX(), bot, player.getZ());
-                player.setDeltaMovement(hx, 0, hz);
-            } else {
-                // Constant deceleration + gravity compensation
-                double decel = (vel.y * vel.y) / (2.0 * dist) + PLAYER_GRAVITY;
-                double nv = vel.y + decel;
-                player.setDeltaMovement(hx, Math.min(nv, 0), hz);
-            }
-            return;
-        }
-
-        // ─────────────────────────────────────────────
-        //  ASCENDING — below top, rising back up
-        // ─────────────────────────────────────────────
-        double gap = top - y;
-        if (gap <= P_SNAP) {
-            player.setPos(player.getX(), top, player.getZ());
-            player.setDeltaMovement(hx, 0, hz);
-            player.setOnGround(true);
-        } else {
-            double up = Math.min(MAX_ASCENT, gap * ASCENT_K) + PLAYER_GRAVITY;
-            player.setDeltaMovement(hx, up, hz);
-        }
     }
 
     // ── Cleanup (called from VoidLevitatorBlock.onRemove) ──
@@ -322,10 +125,10 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
         if (level == null || level.isClientSide()) return;
         AABB area = new AABB(
                 worldPosition.getX() + 0.5 - getRange() - 1,
-                bot() - 1,
+                fieldBot() - 1,
                 worldPosition.getZ() + 0.5 - getRange() - 1,
                 worldPosition.getX() + 0.5 + getRange() + 1,
-                top() + 2,
+                fieldTop() + 2,
                 worldPosition.getZ() + 0.5 + getRange() + 1);
         for (Entity entity : level.getEntities(null, area)) {
             if (entity instanceof ItemEntity item && capturedEntities.contains(item.getId())) {
@@ -336,15 +139,11 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
         capturedEntities.clear();
     }
 
-    private static void extendLifespan(ItemEntity item) {
-        item.lifespan = Math.max(item.lifespan, item.getAge() + 1200);
-    }
-
     // ══════════════════════════════════════════════════════════════
     //  CLIENT TICK — Particle Ring
     //
-    //  1-block-tall horizontal ring of blue dust at the block's Y,
-    //  radius scales with range tier.  Core End Rod glow near block.
+    //  Cyan-white upward dust, End Rod core glow, soul fire boundary
+    //  at tier 2+.  Density is configurable (1-10).
     // ══════════════════════════════════════════════════════════════
 
     public static void clientTick(Level level, BlockPos pos, BlockState state, VoidLevitatorBlockEntity be) {
@@ -355,7 +154,6 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
         int density = Config.LEVITATOR_PARTICLE_DENSITY.get(); // 1-10
 
         // Gentle upward flowing particles within the field
-        // At density 1: ~1 in 3 chance per tick.  At density 10: ~10 particles per tick.
         int liftCount = Math.max(1, density / 3);
         for (int i = 0; i < liftCount; i++) {
             if (level.random.nextInt(Math.max(1, 4 - density)) == 0) {
