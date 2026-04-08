@@ -20,6 +20,7 @@ public class Config {
 
     // ── Levitator Settings ──
     public static final ModConfigSpec.BooleanValue LEVITATOR_PARTICLES_ENABLED;
+    public static final ModConfigSpec.IntValue LEVITATOR_PARTICLE_DENSITY;
 
     static {
         // ── Monolith ──
@@ -70,6 +71,10 @@ public class Config {
         LEVITATOR_PARTICLES_ENABLED = BUILDER
                 .comment("Whether the levitator should emit ambient particles when active")
                 .define("particlesEnabled", true);
+
+        LEVITATOR_PARTICLE_DENSITY = BUILDER
+                .comment("Particle density multiplier for the levitator (1 = sparse, 3 = default, 5 = dense, 10 = heavy)")
+                .defineInRange("particleDensity", 3, 1, 10);
 
         BUILDER.pop();
     }

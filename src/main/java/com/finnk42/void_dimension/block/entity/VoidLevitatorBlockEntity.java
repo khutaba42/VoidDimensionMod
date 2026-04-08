@@ -352,21 +352,26 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
         if (!Config.LEVITATOR_PARTICLES_ENABLED.get()) return;
 
         int range = be.getRange();
+        int density = Config.LEVITATOR_PARTICLE_DENSITY.get(); // 1-10
 
         // Gentle upward flowing particles within the field
-        if (level.random.nextInt(3) == 0) {
-            double x = pos.getX() + 0.5 + (level.random.nextDouble() - 0.5) * range * 2;
-            double y = pos.getY() - 2 + level.random.nextDouble() * 4;
-            double z = pos.getZ() + 0.5 + (level.random.nextDouble() - 0.5) * range * 2;
+        // At density 1: ~1 in 3 chance per tick.  At density 10: ~10 particles per tick.
+        int liftCount = Math.max(1, density / 3);
+        for (int i = 0; i < liftCount; i++) {
+            if (level.random.nextInt(Math.max(1, 4 - density)) == 0) {
+                double x = pos.getX() + 0.5 + (level.random.nextDouble() - 0.5) * range * 2;
+                double y = pos.getY() - 2 + level.random.nextDouble() * 4;
+                double z = pos.getZ() + 0.5 + (level.random.nextDouble() - 0.5) * range * 2;
 
-            // Light cyan-white particles floating upward
-            DustParticleOptions liftDust = new DustParticleOptions(
-                    new Vector3f(0.7F, 0.85F, 0.95F), 0.8F);
-            level.addParticle(liftDust, x, y, z, 0, 0.04, 0);
+                DustParticleOptions liftDust = new DustParticleOptions(
+                        new Vector3f(0.7F, 0.85F, 0.95F), 0.8F);
+                level.addParticle(liftDust, x, y, z, 0, 0.04, 0);
+            }
         }
 
         // Core glow around the block itself
-        if (level.random.nextInt(5) == 0) {
+        int coreChance = Math.max(1, 6 - density);
+        if (level.random.nextInt(coreChance) == 0) {
             level.addParticle(ParticleTypes.END_ROD,
                     pos.getX() + 0.5 + (level.random.nextDouble() - 0.5) * 0.8,
                     pos.getY() + 0.5 + level.random.nextDouble() * 0.5,
@@ -375,13 +380,16 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
         }
 
         // At higher tiers, show the field boundary
-        if (be.shardTier >= 2 && level.random.nextInt(8) == 0) {
-            double angle = level.random.nextDouble() * Math.PI * 2;
-            double edgeX = pos.getX() + 0.5 + range * Math.cos(angle);
-            double edgeZ = pos.getZ() + 0.5 + range * Math.sin(angle);
-            level.addParticle(ParticleTypes.SOUL_FIRE_FLAME,
-                    edgeX, pos.getY() + level.random.nextDouble() * 2, edgeZ,
-                    0, 0.02, 0);
+        if (be.shardTier >= 2) {
+            int edgeChance = Math.max(1, 9 - density);
+            if (level.random.nextInt(edgeChance) == 0) {
+                double angle = level.random.nextDouble() * Math.PI * 2;
+                double edgeX = pos.getX() + 0.5 + range * Math.cos(angle);
+                double edgeZ = pos.getZ() + 0.5 + range * Math.sin(angle);
+                level.addParticle(ParticleTypes.SOUL_FIRE_FLAME,
+                        edgeX, pos.getY() + level.random.nextDouble() * 2, edgeZ,
+                        0, 0.02, 0);
+            }
         }
     }
 
