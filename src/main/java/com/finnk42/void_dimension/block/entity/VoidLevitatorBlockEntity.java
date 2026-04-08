@@ -33,15 +33,15 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
     // ══════════════════════════════════════════════════════════════
     //  Range Tiers (Echo Shard upgrades)
     //
-    //  0 shards  ->  8x8   (half-width  4)
-    //  1 shard   -> 16x16  (half-width  8)
-    //  2 shards  -> 32x32  (half-width 16)
-    //  3 shards  -> 64x64  (half-width 32)
+    //  0 shards  ->  4 each side  ( 9x9)
+    //  1 shard   -> 16 each side (33x33)
+    //  2 shards  -> 32 each side (65x65)
+    //  3 shards  -> 64 each side (129x129)
     // ══════════════════════════════════════════════════════════════
 
     private int shardTier = 0;
     public static final int MAX_TIER = 3;
-    private static final int[] TIER_HALF_WIDTHS = {4, 8, 16, 32};
+    private static final int[] TIER_HALF_WIDTHS = {4, 16, 32, 64};
 
     // Entities currently managed by the field (entered from above while falling)
     private final Set<Integer> capturedEntities = new HashSet<>();
