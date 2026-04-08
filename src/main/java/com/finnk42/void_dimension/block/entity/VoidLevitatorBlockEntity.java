@@ -352,27 +352,35 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
         if (!Config.LEVITATOR_PARTICLES_ENABLED.get()) return;
 
         int range = be.getRange();
-        int tier  = be.shardTier;
 
-        // ── Blue particle ring at field perimeter ──
-        int count = 2 + tier * 2;
-        for (int i = 0; i < count; i++) {
-            double angle = level.random.nextDouble() * Math.PI * 2;
-            double rx = pos.getX() + 0.5 + range * Math.cos(angle);
-            double rz = pos.getZ() + 0.5 + range * Math.sin(angle);
-            double ry = pos.getY() + level.random.nextDouble(); // 0-1 within the 1-block field
+        // Gentle upward flowing particles within the field
+        if (level.random.nextInt(3) == 0) {
+            double x = pos.getX() + 0.5 + (level.random.nextDouble() - 0.5) * range * 2;
+            double y = pos.getY() - 2 + level.random.nextDouble() * 4;
+            double z = pos.getZ() + 0.5 + (level.random.nextDouble() - 0.5) * range * 2;
 
-            DustParticleOptions blue = new DustParticleOptions(
-                    new Vector3f(0.3f, 0.5f, 1.0f), 1.0f);
-            level.addParticle(blue, rx, ry, rz, 0, 0.005, 0);
+            // Light cyan-white particles floating upward
+            DustParticleOptions liftDust = new DustParticleOptions(
+                    new Vector3f(0.7F, 0.85F, 0.95F), 0.8F);
+            level.addParticle(liftDust, x, y, z, 0, 0.04, 0);
         }
 
-        // ── Core glow (End Rod sparks near the block) ──
-        if (level.random.nextInt(4) == 0) {
+        // Core glow around the block itself
+        if (level.random.nextInt(5) == 0) {
             level.addParticle(ParticleTypes.END_ROD,
-                    pos.getX() + 0.5 + (level.random.nextDouble() - 0.5) * 0.6,
-                    pos.getY() + 0.5 + level.random.nextDouble() * 0.4,
-                    pos.getZ() + 0.5 + (level.random.nextDouble() - 0.5) * 0.6,
+                    pos.getX() + 0.5 + (level.random.nextDouble() - 0.5) * 0.8,
+                    pos.getY() + 0.5 + level.random.nextDouble() * 0.5,
+                    pos.getZ() + 0.5 + (level.random.nextDouble() - 0.5) * 0.8,
+                    0, 0.03, 0);
+        }
+
+        // At higher tiers, show the field boundary
+        if (be.shardTier >= 2 && level.random.nextInt(8) == 0) {
+            double angle = level.random.nextDouble() * Math.PI * 2;
+            double edgeX = pos.getX() + 0.5 + range * Math.cos(angle);
+            double edgeZ = pos.getZ() + 0.5 + range * Math.sin(angle);
+            level.addParticle(ParticleTypes.SOUL_FIRE_FLAME,
+                    edgeX, pos.getY() + level.random.nextDouble() * 2, edgeZ,
                     0, 0.02, 0);
         }
     }
