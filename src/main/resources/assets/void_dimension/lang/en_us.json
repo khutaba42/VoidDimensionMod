@@ -68,5 +68,9 @@
   "void_dimension.configgui.levitatorLaunchSafety": "Launch Safety Cap",
   "void_dimension.configgui.levitatorLaunchSafety.tooltip": "Cap launches so the predicted landing stays inside the field. Sneak while releasing always bypasses the cap.",
   "void_dimension.configgui.levitatorShowBoundary": "Show Field Boundary",
-  "void_dimension.configgui.levitatorShowBoundary.tooltip": "Draw a wireframe box around the edge of each levitator field so you can see exactly where the net ends."
+  "void_dimension.configgui.levitatorShowBoundary.tooltip": "Draw a wireframe box around the edge of each levitator field so you can see exactly where the net ends.",
+  "void_dimension.configgui.levitatorRescue": "Rescue Catch",
+  "void_dimension.configgui.levitatorRescue.tooltip": "Catch players falling through the field's column below the net (e.g. after relogging while chunks load) and reel them back up.",
+  "void_dimension.configgui.levitatorRescueDepth": "Rescue Depth",
+  "void_dimension.configgui.levitatorRescueDepth.tooltip": "How far below the net plane (in blocks) the rescue catch can still grab a falling player."
 }

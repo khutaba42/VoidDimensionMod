@@ -31,6 +31,8 @@ public class Config {
     public static final ModConfigSpec.DoubleValue LEVITATOR_LAUNCH_POWER;
     public static final ModConfigSpec.BooleanValue LEVITATOR_LAUNCH_SAFETY;
     public static final ModConfigSpec.BooleanValue LEVITATOR_SHOW_BOUNDARY;
+    public static final ModConfigSpec.BooleanValue LEVITATOR_RESCUE_ENABLED;
+    public static final ModConfigSpec.IntValue LEVITATOR_RESCUE_DEPTH;
 
     static {
         // ── Monolith ──
@@ -120,6 +122,16 @@ public class Config {
                 .comment("Draw a wireframe box around the edge of each levitator field so the boundary is clearly visible")
                 .translation(LANG + "levitatorShowBoundary")
                 .define("showFieldBoundary", true);
+
+        LEVITATOR_RESCUE_ENABLED = BUILDER
+                .comment("Catch players falling through the field's column below the net (e.g. after relogging while chunks load) and reel them back up")
+                .translation(LANG + "levitatorRescue")
+                .define("rescueCatch", true);
+
+        LEVITATOR_RESCUE_DEPTH = BUILDER
+                .comment("How far below the net plane (in blocks) the rescue catch can still grab a falling player")
+                .translation(LANG + "levitatorRescueDepth")
+                .defineInRange("rescueDepth", 128, 8, 512);
 
         BUILDER.pop();
     }

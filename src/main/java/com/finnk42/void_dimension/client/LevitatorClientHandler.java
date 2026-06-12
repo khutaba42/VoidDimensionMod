@@ -64,6 +64,12 @@ public final class LevitatorClientHandler {
     private static final double RECOVER_MAX     = 0.30; // max upward recover speed
     private static final double SNAP            = 0.03; // close enough to the plane to settle
 
+    // ── Rescue catch (relog races, falling into the column) ──
+    // (toggle and reach are configurable: Config -> Levitator -> Rescue Catch)
+    private static final double RESCUE_REEL_SPEED = 0.6;  // minimum reel-up speed for deep rescues
+    private static final double RESCUE_REEL_K     = 0.02; // deep rescues reel proportionally faster
+    private static final int    GROUND_SCAN_DEPTH = 24;   // only rescue if this many blocks below are pure air
+
     // ── Launcher feel ──
     // (charge time, full-charge launch power and the safety cap toggle are
     //  configurable in-game: Mods -> Void Dimension -> Config -> Levitator)
@@ -110,6 +116,7 @@ public final class LevitatorClientHandler {
     private static State    state       = State.IDLE;
     private static BlockPos activeField = null;
     private static int      chargeTicks = 0;
+    private static double   catchFloor  = 0;   // lowest Y the current catch may sink to
 
     @SubscribeEvent
     public static void onPlayerTickPre(PlayerTickEvent.Pre event) {
@@ -133,7 +140,7 @@ public final class LevitatorClientHandler {
         FIELDS.values().removeIf(f -> now - f.lastSeen() > 40);
 
         if (state == State.IDLE) {
-            tryCapture(player);
+            tryCapture(player, now);
             return;
         }
 
@@ -155,7 +162,7 @@ public final class LevitatorClientHandler {
 
     // ── IDLE -> CATCHING: did we cross a net plane while falling? ──
 
-    private static void tryCapture(LocalPlayer player) {
+    private static void tryCapture(LocalPlayer player, long now) {
         if (cannotBeCaptured(player)) return;
         if (player.getDeltaMovement().y >= -0.01) return; // must be falling
 
@@ -164,19 +171,49 @@ public final class LevitatorClientHandler {
 
         for (Map.Entry<BlockPos, FieldInfo> entry : FIELDS.entrySet()) {
             FieldInfo f = entry.getValue();
+            if (now - f.lastSeen() > 2) continue; // live fields only
             if (!inHoriz(f, player)) continue;
-            // Crossed the plane top-to-bottom during this tick (also true when
-            // falling fast enough to "tunnel" several blocks past it).
-            if (prevY >= f.netY() && y < f.netY()) {
-                state = State.CATCHING;
-                activeField = entry.getKey();
-                chargeTicks = 0;
-                player.setNoGravity(true);
-                player.fallDistance = 0f;
-                playLocal(player, SoundEvents.AMETHYST_BLOCK_FALL, 0.7f, 0.7f);
-                return;
-            }
+
+            // Normal catch: crossed the plane top-to-bottom during this tick
+            // (also true when falling fast enough to "tunnel" past it).
+            boolean crossed = prevY >= f.netY() && y < f.netY();
+
+            // Rescue catch: already below the plane with nothing but air
+            // underneath. Happens after relogging — the player falls while
+            // the levitator's chunk is still loading, so the plane crossing
+            // is never observed — or when falling into the field's column.
+            // The air check avoids grabbing players who are jumping around
+            // on platforms legitimately built underneath the net.
+            boolean rescue = !crossed
+                    && Config.LEVITATOR_RESCUE_ENABLED.get()
+                    && y < f.netY() && y > f.netY() - Config.LEVITATOR_RESCUE_DEPTH.get()
+                    && nothingButAirBelow(player);
+
+            if (!crossed && !rescue) continue;
+
+            state = State.CATCHING;
+            activeField = entry.getKey();
+            chargeTicks = 0;
+            catchFloor = Math.min(f.netY() - NET_MAX_STRETCH, y - 0.5);
+            player.setNoGravity(true);
+            player.fallDistance = 0f;
+            playLocal(player, SoundEvents.AMETHYST_BLOCK_FALL, 0.7f, 0.7f);
+            return;
         }
+    }
+
+    /** True if the next {@value GROUND_SCAN_DEPTH} blocks under the player are all air. */
+    private static boolean nothingButAirBelow(LocalPlayer player) {
+        Level level = player.level();
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        int x = (int) Math.floor(player.getX());
+        int z = (int) Math.floor(player.getZ());
+        int feet = (int) Math.floor(player.getY());
+        for (int dy = 1; dy <= GROUND_SCAN_DEPTH; dy++) {
+            cursor.set(x, feet - dy, z);
+            if (!level.getBlockState(cursor).isAir()) return false;
+        }
+        return true;
     }
 
     // ── CATCHING: net stretches, bleeds off speed, eases back to the plane ──
@@ -188,18 +225,22 @@ public final class LevitatorClientHandler {
         Vec3 vel = player.getDeltaMovement();
         double depth = f.netY() - player.getY();
 
-        if (depth > NET_MAX_STRETCH) { // hard floor of the net
-            player.setPos(player.getX(), f.netY() - NET_MAX_STRETCH, player.getZ());
+        if (player.getY() < catchFloor) { // hard floor for this catch
+            player.setPos(player.getX(), catchFloor, player.getZ());
             vel = new Vec3(vel.x, 0, vel.z);
-            depth = NET_MAX_STRETCH;
+            depth = f.netY() - catchFloor;
         }
 
         if (vel.y < -0.05) {
             // Still sinking — the net soaks up fall speed
             player.setDeltaMovement(vel.x, vel.y * CATCH_DECEL, vel.z);
         } else if (depth > SNAP) {
-            // Net pushes back, slowing as it nears the plane (no overshoot)
-            double up = Math.min(RECOVER_MAX, depth * RECOVER_K);
+            // Net reels you back, slowing near the plane (no overshoot).
+            // Deep rescues reel faster so a relog save doesn't take ages.
+            double cap = depth > NET_MAX_STRETCH
+                    ? Math.max(RESCUE_REEL_SPEED, depth * RESCUE_REEL_K)
+                    : RECOVER_MAX;
+            double up = Math.min(cap, depth * RECOVER_K);
             player.setDeltaMovement(vel.x, up, vel.z);
         } else {
             player.setPos(player.getX(), f.netY(), player.getZ());
