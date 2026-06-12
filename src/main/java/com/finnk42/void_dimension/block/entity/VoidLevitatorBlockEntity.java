@@ -41,7 +41,9 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
     public static final int MAX_TIER = 3;
     private static final int[] TIER_HALF_WIDTHS = {4, 16, 32, 64};
 
-    // Entities currently managed by the field (entered from above while falling)
+    // Item entities currently managed by the field (entered from above while
+    // falling). Players are NOT tracked here — their physics run client-side
+    // in LevitatorClientHandler, because player movement is client-authoritative.
     private final Set<Integer> capturedEntities = new HashSet<>();
 
     public VoidLevitatorBlockEntity(BlockPos pos, BlockState state) {
@@ -65,8 +67,9 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  Field Geometry — public accessors used by FieldItemHandler
-    //  and FieldPlayerHandler so each handler can stay independent.
+    //  Field Geometry — used by FieldItemHandler (server) and the
+    //  fall-damage strip in serverTick. The net plane players stand
+    //  on is fieldTop(), the same height items float at.
     // ══════════════════════════════════════════════════════════════
 
     public double fieldTop()     { return worldPosition.getY() + 1.0; }
@@ -90,7 +93,10 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
     public void    removeCaptured(int entityId) { capturedEntities.remove(entityId); }
 
     // ══════════════════════════════════════════════════════════════
-    //  SERVER TICK — delegates to FieldItemHandler & FieldPlayerHandler
+    //  SERVER TICK — items via FieldItemHandler; players only get
+    //  fall-damage immunity here (their motion is simulated by each
+    //  client in LevitatorClientHandler, where jump input is known
+    //  and movement is authoritative — no rubber-banding)
     // ══════════════════════════════════════════════════════════════
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, VoidLevitatorBlockEntity be) {
@@ -99,28 +105,34 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
         int r = be.getRange();
         double cx = pos.getX() + 0.5, cz = pos.getZ() + 0.5;
 
-        // Scan area: field + 1-block horizontal buffer + 2 blocks above (catch fast fallers)
+        // Scan area: field + 1-block horizontal buffer; a few blocks vertically
+        // (the net stretches up to ~2 below the plane while catching)
         AABB scan = new AABB(
-                cx - r - 1, be.fieldBot() - 1, cz - r - 1,
-                cx + r + 1, be.fieldTop() + 2, cz + r + 1);
+                cx - r - 1, be.fieldBot() - 3, cz - r - 1,
+                cx + r + 1, be.fieldTop() + 3, cz + r + 1);
 
         Set<Integer> alive = new HashSet<>();
 
         for (Entity entity : level.getEntities(null, scan)) {
             if (entity.isRemoved()) continue;
-            if (entity instanceof ItemEntity item)
+            if (entity instanceof ItemEntity item) {
                 FieldItemHandler.tick(be, item, alive);
-            else if (entity instanceof Player player && !player.isSpectator())
-                FieldPlayerHandler.tick(be, player, alive);
+            } else if (entity instanceof Player player && !player.isSpectator()) {
+                if (be.inHoriz(player)) {
+                    player.fallDistance = 0f;
+                    // One-time cleanup for players saved with noGravity by older builds
+                    if (player.isNoGravity()) player.setNoGravity(false);
+                }
+            }
         }
 
-        // Purge IDs for entities that left the scan area or despawned
+        // Purge IDs for items that left the scan area or despawned
         be.capturedEntities.retainAll(alive);
     }
 
     // ── Cleanup (called from VoidLevitatorBlock.onRemove) ──
 
-    /** Restore noGravity on all items currently floating in the field. */
+    /** Restore noGravity on items currently floating in the field. */
     public void releaseAll() {
         if (level == null || level.isClientSide()) return;
         AABB area = new AABB(
@@ -148,6 +160,13 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
 
     public static void clientTick(Level level, BlockPos pos, BlockState state, VoidLevitatorBlockEntity be) {
         if (!state.getValue(VoidLevitatorBlock.ACTIVE)) return;
+
+        // Claim this field for the client-side net physics (must happen even
+        // when particles are disabled). Only ever runs on the client — the
+        // server ticker is wired separately in VoidLevitatorBlock.getTicker.
+        com.finnk42.void_dimension.client.LevitatorClientHandler
+                .registerField(pos, be.getRange(), level.getGameTime());
+
         if (!Config.LEVITATOR_PARTICLES_ENABLED.get()) return;
 
         int range = be.getRange();
