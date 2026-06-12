@@ -25,5 +25,44 @@
   "advancements.void_dimension.return_trip.description": "Return from the Void Dimension back to the Overworld.",
 
   "advancements.void_dimension.void_builder.title": "Void Homestead",
-  "advancements.void_dimension.void_builder.description": "Set up a crafting station in the Void Dimension — you're settling in."
+  "advancements.void_dimension.void_builder.description": "Set up a crafting station in the Void Dimension — you're settling in.",
+
+  "void_dimension.configuration.title": "Void Dimension Configuration",
+  "void_dimension.configuration.section.void.dimension.common.toml": "Common Settings",
+  "void_dimension.configuration.section.void.dimension.common.toml.title": "Void Dimension - Common Settings",
+
+  "void_dimension.configgui.section.monolith": "Monolith",
+  "void_dimension.configgui.section.monolith.tooltip": "Void Monolith block settings",
+  "void_dimension.configgui.monolithLightLevel": "Light Level",
+  "void_dimension.configgui.monolithLightLevel.tooltip": "How bright the monolith is when active (0-15).",
+  "void_dimension.configgui.monolithHardness": "Hardness",
+  "void_dimension.configgui.monolithHardness.tooltip": "The mining hardness of the monolith.",
+  "void_dimension.configgui.monolithParticles": "Ambient Particles",
+  "void_dimension.configgui.monolithParticles.tooltip": "Whether the monolith emits ambient particles when active.",
+  "void_dimension.configgui.monolithMaxAugment": "Max Augment Level",
+  "void_dimension.configgui.monolithMaxAugment.tooltip": "Maximum augmentation level; each level adds a ring of forced chunks.",
+  "void_dimension.configgui.monolithChunkRadius": "Base Chunk Radius",
+  "void_dimension.configgui.monolithChunkRadius.tooltip": "Chunk radius forced when not augmented (0 = just its own chunk).",
+
+  "void_dimension.configgui.section.teleporter": "Teleporter",
+  "void_dimension.configgui.section.teleporter.tooltip": "Void Teleporter item settings",
+  "void_dimension.configgui.teleporterGlow": "Enchanted Glow",
+  "void_dimension.configgui.teleporterGlow.tooltip": "Whether the teleporter item glows like an enchanted item.",
+  "void_dimension.configgui.teleporterSpawnOffset": "Multiplayer Spawn Offset",
+  "void_dimension.configgui.teleporterSpawnOffset.tooltip": "How far apart (in blocks) each player's void spawn is on a server.",
+  "void_dimension.configgui.teleporterPlayerThreshold": "Multiplayer Player Threshold",
+  "void_dimension.configgui.teleporterPlayerThreshold.tooltip": "Minimum online players before per-player spawn offsets activate.",
+
+  "void_dimension.configgui.section.levitator": "Levitator",
+  "void_dimension.configgui.section.levitator.tooltip": "Void Levitator field and launcher settings",
+  "void_dimension.configgui.levitatorParticles": "Ambient Particles",
+  "void_dimension.configgui.levitatorParticles.tooltip": "Whether the levitator emits ambient particles when active.",
+  "void_dimension.configgui.levitatorParticleDensity": "Particle Density",
+  "void_dimension.configgui.levitatorParticleDensity.tooltip": "1 = sparse, 3 = default, 5 = dense, 10 = heavy.",
+  "void_dimension.configgui.levitatorChargeTicks": "Launch Charge Time",
+  "void_dimension.configgui.levitatorChargeTicks.tooltip": "Ticks of holding jump for a full-power launch (20 ticks = 1 second).",
+  "void_dimension.configgui.levitatorLaunchPower": "Launch Power",
+  "void_dimension.configgui.levitatorLaunchPower.tooltip": "Launch speed at full charge.",
+  "void_dimension.configgui.levitatorLaunchSafety": "Launch Safety Cap",
+  "void_dimension.configgui.levitatorLaunchSafety.tooltip": "Cap launches so the predicted landing stays inside the field. Sneak while releasing always bypasses the cap."
 }

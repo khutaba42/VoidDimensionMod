@@ -1,5 +1,6 @@
 package com.finnk42.void_dimension.client;
 
+import com.finnk42.void_dimension.Config;
 import com.finnk42.void_dimension.VoidDimensionMod;
 
 import net.minecraft.client.Minecraft;
@@ -62,13 +63,13 @@ public final class LevitatorClientHandler {
     private static final double SNAP            = 0.03; // close enough to the plane to settle
 
     // ── Launcher feel ──
-    private static final int    CHARGE_FULL_TICKS = 25;   // ~1.25s to full charge
-    private static final double CHARGE_DIP        = 0.45; // how deep you press into the net at full charge
-    private static final int    HOP_THRESHOLD     = 3;    // releases shorter than this are just a hop
-    private static final double HOP_SPEED         = 0.45;
-    private static final double LAUNCH_MIN        = 0.6;  // launch speed at zero charge
-    private static final double LAUNCH_MAX        = 1.9;  // launch speed at full charge
-    private static final double LAUNCH_MIN_UP     = 0.35; // minimum upward component of the launch direction
+    // (charge time, full-charge launch power and the safety cap toggle are
+    //  configurable in-game: Mods -> Void Dimension -> Config -> Levitator)
+    private static final double CHARGE_DIP    = 0.45; // how deep you press into the net at full charge
+    private static final int    HOP_THRESHOLD = 3;    // releases shorter than this are just a hop
+    private static final double HOP_SPEED     = 0.45;
+    private static final double LAUNCH_MIN    = 0.6;  // launch speed at zero charge
+    private static final double LAUNCH_MIN_UP = 0.35; // minimum upward component of the launch direction
 
     // ── Launch safety clamp ──
     private static final double LAND_MARGIN  = 1.0;  // land at least this far inside the field edge
@@ -236,7 +237,7 @@ public final class LevitatorClientHandler {
             return;
         }
 
-        chargeTicks = Math.min(chargeTicks + 1, CHARGE_FULL_TICKS);
+        chargeTicks = Math.min(chargeTicks + 1, Config.LEVITATOR_CHARGE_TICKS.get());
         double frac = charge();
 
         // Sink toward the dip target, planted in place
@@ -268,11 +269,12 @@ public final class LevitatorClientHandler {
 
         Vec3 look = player.getLookAngle();
         Vec3 dir = new Vec3(look.x, Math.max(look.y, LAUNCH_MIN_UP), look.z).normalize();
-        Vec3 v = dir.scale(LAUNCH_MIN + (LAUNCH_MAX - LAUNCH_MIN) * frac);
+        double maxSpeed = Config.LEVITATOR_LAUNCH_POWER.get();
+        Vec3 v = dir.scale(LAUNCH_MIN + (maxSpeed - LAUNCH_MIN) * frac);
 
         // Safety: cap the horizontal throw so the landing stays on the net.
         // Sneaking while releasing skips the cap (deliberate long-range launch).
-        if (!player.isShiftKeyDown()) {
+        if (Config.LEVITATOR_LAUNCH_SAFETY.get() && !player.isShiftKeyDown()) {
             v = clampLaunchToField(player, f, v);
         }
 
@@ -349,7 +351,7 @@ public final class LevitatorClientHandler {
     }
 
     private static double charge() {
-        return (double) chargeTicks / CHARGE_FULL_TICKS;
+        return (double) chargeTicks / Config.LEVITATOR_CHARGE_TICKS.get();
     }
 
     private static boolean inHoriz(FieldInfo f, LocalPlayer p) {
