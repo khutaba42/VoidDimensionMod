@@ -17,7 +17,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -81,13 +83,22 @@ public final class LevitatorClientHandler {
     //  client tick from VoidLevitatorBlockEntity.clientTick
     // ══════════════════════════════════════════════════════════════
 
-    private record FieldInfo(double cx, double cz, int range, double netY, long lastSeen) {}
+    record FieldInfo(double cx, double cz, int range, double netY, long lastSeen) {}
 
     private static final Map<BlockPos, FieldInfo> FIELDS = new HashMap<>();
 
     public static void registerField(BlockPos pos, int range, long gameTime) {
         FIELDS.put(pos.immutable(),
                 new FieldInfo(pos.getX() + 0.5, pos.getZ() + 0.5, range, pos.getY() + 1.0, gameTime));
+    }
+
+    /** Fields claimed within the last couple of ticks (used by the boundary renderer). */
+    static List<FieldInfo> activeFields(long now) {
+        List<FieldInfo> list = new ArrayList<>();
+        for (FieldInfo f : FIELDS.values()) {
+            if (now - f.lastSeen() <= 2) list.add(f);
+        }
+        return list;
     }
 
     // ══════════════════════════════════════════════════════════════

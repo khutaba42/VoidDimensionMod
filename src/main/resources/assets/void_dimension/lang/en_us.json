@@ -58,11 +58,13 @@
   "void_dimension.configgui.levitatorParticles": "Ambient Particles",
   "void_dimension.configgui.levitatorParticles.tooltip": "Whether the levitator emits ambient particles when active.",
   "void_dimension.configgui.levitatorParticleDensity": "Particle Density",
-  "void_dimension.configgui.levitatorParticleDensity.tooltip": "1 = sparse, 3 = default, 5 = dense, 10 = heavy.",
+  "void_dimension.configgui.levitatorParticleDensity.tooltip": "1 = sparse, 3 = default, 10 = heavy, 50 = blizzard.",
   "void_dimension.configgui.levitatorChargeTicks": "Launch Charge Time",
   "void_dimension.configgui.levitatorChargeTicks.tooltip": "Ticks of holding jump for a full-power launch (20 ticks = 1 second).",
   "void_dimension.configgui.levitatorLaunchPower": "Launch Power",
   "void_dimension.configgui.levitatorLaunchPower.tooltip": "Launch speed at full charge.",
   "void_dimension.configgui.levitatorLaunchSafety": "Launch Safety Cap",
-  "void_dimension.configgui.levitatorLaunchSafety.tooltip": "Cap launches so the predicted landing stays inside the field. Sneak while releasing always bypasses the cap."
+  "void_dimension.configgui.levitatorLaunchSafety.tooltip": "Cap launches so the predicted landing stays inside the field. Sneak while releasing always bypasses the cap.",
+  "void_dimension.configgui.levitatorShowBoundary": "Show Field Boundary",
+  "void_dimension.configgui.levitatorShowBoundary.tooltip": "Draw a wireframe box around the edge of each levitator field so you can see exactly where the net ends."
 }

@@ -29,6 +29,7 @@ public class Config {
     public static final ModConfigSpec.IntValue LEVITATOR_CHARGE_TICKS;
     public static final ModConfigSpec.DoubleValue LEVITATOR_LAUNCH_POWER;
     public static final ModConfigSpec.BooleanValue LEVITATOR_LAUNCH_SAFETY;
+    public static final ModConfigSpec.BooleanValue LEVITATOR_SHOW_BOUNDARY;
 
     static {
         // ── Monolith ──
@@ -90,9 +91,9 @@ public class Config {
                 .define("particlesEnabled", true);
 
         LEVITATOR_PARTICLE_DENSITY = BUILDER
-                .comment("Particle density multiplier for the levitator (1 = sparse, 3 = default, 5 = dense, 10 = heavy)")
+                .comment("Particle density multiplier for the levitator (1 = sparse, 3 = default, 10 = heavy, 50 = blizzard)")
                 .translation(LANG + "levitatorParticleDensity")
-                .defineInRange("particleDensity", 3, 1, 10);
+                .defineInRange("particleDensity", 3, 1, 50);
 
         LEVITATOR_CHARGE_TICKS = BUILDER
                 .comment("Ticks of holding jump for a full-power launch (20 ticks = 1 second)")
@@ -108,6 +109,11 @@ public class Config {
                 .comment("Cap launches so the predicted landing point stays inside the field (sneak while releasing always bypasses the cap)")
                 .translation(LANG + "levitatorLaunchSafety")
                 .define("launchSafetyClamp", true);
+
+        LEVITATOR_SHOW_BOUNDARY = BUILDER
+                .comment("Draw a wireframe box around the edge of each levitator field so the boundary is clearly visible")
+                .translation(LANG + "levitatorShowBoundary")
+                .define("showFieldBoundary", true);
 
         BUILDER.pop();
     }
