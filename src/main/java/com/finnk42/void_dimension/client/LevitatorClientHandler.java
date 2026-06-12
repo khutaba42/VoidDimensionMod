@@ -39,6 +39,10 @@ import java.util.Map;
  *   - Hold SPACE -> you press down into the net while charge builds.
  *   - Release SPACE -> launched along your look direction (with a minimum
  *     upward component). A quick tap is just a small hop; you get re-caught.
+ *   - Launches are capped so your predicted landing point stays inside the
+ *     field (assuming worst-case air-strafing), so a badly aimed launch
+ *     can't accidentally throw you off the net. Hold SNEAK while releasing
+ *     to launch unclamped on purpose.
  *   - Walk past the field edge -> you simply fall off the net.
  *
  * Active levitators "claim" their field every client tick via
@@ -65,6 +69,11 @@ public final class LevitatorClientHandler {
     private static final double LAUNCH_MIN        = 0.6;  // launch speed at zero charge
     private static final double LAUNCH_MAX        = 1.9;  // launch speed at full charge
     private static final double LAUNCH_MIN_UP     = 0.35; // minimum upward component of the launch direction
+
+    // ── Launch safety clamp ──
+    private static final double LAND_MARGIN  = 1.0;  // land at least this far inside the field edge
+    private static final double STRAFE_ACCEL = 0.02; // assumed worst-case forward air-strafing per tick
+    private static final int    SIM_MAX_TICKS = 400; // ballistic prediction horizon
 
     // ══════════════════════════════════════════════════════════════
     //  Field registry — active levitators re-claim their field every
@@ -223,7 +232,7 @@ public final class LevitatorClientHandler {
         player.fallDistance = 0f;
 
         if (!jump) {
-            launch(player);
+            launch(player, f);
             return;
         }
 
@@ -245,7 +254,7 @@ public final class LevitatorClientHandler {
 
     // ── CHARGING -> launch on release ──
 
-    private static void launch(LocalPlayer player) {
+    private static void launch(LocalPlayer player, FieldInfo f) {
         double frac = charge();
         boolean tap = chargeTicks < HOP_THRESHOLD;
         release(player);
@@ -259,13 +268,70 @@ public final class LevitatorClientHandler {
 
         Vec3 look = player.getLookAngle();
         Vec3 dir = new Vec3(look.x, Math.max(look.y, LAUNCH_MIN_UP), look.z).normalize();
-        double speed = LAUNCH_MIN + (LAUNCH_MAX - LAUNCH_MIN) * frac;
+        Vec3 v = dir.scale(LAUNCH_MIN + (LAUNCH_MAX - LAUNCH_MIN) * frac);
 
-        player.setDeltaMovement(dir.scale(speed));
+        // Safety: cap the horizontal throw so the landing stays on the net.
+        // Sneaking while releasing skips the cap (deliberate long-range launch).
+        if (!player.isShiftKeyDown()) {
+            v = clampLaunchToField(player, f, v);
+        }
+
+        player.setDeltaMovement(v);
         player.fallDistance = 0f;
 
         playLocal(player, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.8f, 1.1f);
         spawnLaunchBurst(player);
+    }
+
+    /**
+     * Scales the horizontal part of the launch velocity (vertical untouched)
+     * until the predicted landing point is inside the field. Bisection over
+     * the scale factor — landing distance grows monotonically with it.
+     */
+    private static Vec3 clampLaunchToField(LocalPlayer player, FieldInfo f, Vec3 v) {
+        double allowed = f.range() - LAND_MARGIN;
+        if (allowed <= 0) return new Vec3(0, v.y, 0);
+        if (predictLandingDist(player, f, v) <= allowed) return v;
+
+        double lo = 0, hi = 1;
+        for (int i = 0; i < 10; i++) {
+            double mid = (lo + hi) * 0.5;
+            if (predictLandingDist(player, f, new Vec3(v.x * mid, v.y, v.z * mid)) <= allowed) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        return new Vec3(v.x * lo, v.y, v.z * lo);
+    }
+
+    /**
+     * Ballistic simulation with vanilla air physics (gravity 0.08, vertical
+     * drag 0.98, horizontal friction 0.91), pessimistically assuming the
+     * player holds forward the whole flight. Returns the Chebyshev distance
+     * from the field center where the arc re-crosses the net plane — the
+     * field is square, so that is exactly the inHoriz containment metric.
+     */
+    private static double predictLandingDist(LocalPlayer player, FieldInfo f, Vec3 v) {
+        double x = player.getX() - f.cx();
+        double z = player.getZ() - f.cz();
+        double y = player.getY();
+        double vx = v.x, vy = v.y, vz = v.z;
+
+        for (int t = 0; t < SIM_MAX_TICKS; t++) {
+            x += vx; y += vy; z += vz;
+            if (vy < 0 && y <= f.netY()) break; // re-crossed the plane: landed
+
+            double h = Math.sqrt(vx * vx + vz * vz);
+            if (h > 1.0E-4) { // worst case: full forward strafe all flight
+                vx += (vx / h) * STRAFE_ACCEL;
+                vz += (vz / h) * STRAFE_ACCEL;
+            }
+            vx *= 0.91;
+            vz *= 0.91;
+            vy = (vy - 0.08) * 0.98;
+        }
+        return Math.max(Math.abs(x), Math.abs(z));
     }
 
     private static void release(LocalPlayer player) {
