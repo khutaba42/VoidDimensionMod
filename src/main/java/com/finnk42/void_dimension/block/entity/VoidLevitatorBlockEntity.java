@@ -187,8 +187,10 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
         }
 
         // Core glow around the block itself — count keeps scaling at high density
+        // (can be turned off separately via "Levitator Glow Particles" in the config)
         int coreCount = 1 + density / 10;
-        if (level.random.nextInt(Math.max(1, 6 - density)) == 0) {
+        if (Config.LEVITATOR_CORE_GLOW_ENABLED.get()
+                && level.random.nextInt(Math.max(1, 6 - density)) == 0) {
             for (int i = 0; i < coreCount; i++) {
                 level.addParticle(ParticleTypes.END_ROD,
                         pos.getX() + 0.5 + (level.random.nextDouble() - 0.5) * 0.8,

@@ -57,6 +57,8 @@
   "void_dimension.configgui.section.levitator.tooltip": "Void Levitator field and launcher settings",
   "void_dimension.configgui.levitatorParticles": "Ambient Particles",
   "void_dimension.configgui.levitatorParticles.tooltip": "Whether the levitator emits ambient particles when active.",
+  "void_dimension.configgui.levitatorCoreGlow": "Levitator Glow Particles",
+  "void_dimension.configgui.levitatorCoreGlow.tooltip": "Whether the levitator block itself emits the glowing particles on top of it. Turn off to keep the block clear while the field particles stay on.",
   "void_dimension.configgui.levitatorParticleDensity": "Particle Density",
   "void_dimension.configgui.levitatorParticleDensity.tooltip": "1 = sparse, 3 = default, 10 = heavy, 50 = blizzard.",
   "void_dimension.configgui.levitatorChargeTicks": "Launch Charge Time",

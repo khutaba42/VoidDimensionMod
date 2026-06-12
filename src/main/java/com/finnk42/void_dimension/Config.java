@@ -25,6 +25,7 @@ public class Config {
 
     // ── Levitator Settings ──
     public static final ModConfigSpec.BooleanValue LEVITATOR_PARTICLES_ENABLED;
+    public static final ModConfigSpec.BooleanValue LEVITATOR_CORE_GLOW_ENABLED;
     public static final ModConfigSpec.IntValue LEVITATOR_PARTICLE_DENSITY;
     public static final ModConfigSpec.IntValue LEVITATOR_CHARGE_TICKS;
     public static final ModConfigSpec.DoubleValue LEVITATOR_LAUNCH_POWER;
@@ -89,6 +90,11 @@ public class Config {
                 .comment("Whether the levitator should emit ambient particles when active")
                 .translation(LANG + "levitatorParticles")
                 .define("particlesEnabled", true);
+
+        LEVITATOR_CORE_GLOW_ENABLED = BUILDER
+                .comment("Whether the levitator block itself should emit the glowing particles on top of it")
+                .translation(LANG + "levitatorCoreGlow")
+                .define("coreGlowParticles", true);
 
         LEVITATOR_PARTICLE_DENSITY = BUILDER
                 .comment("Particle density multiplier for the levitator (1 = sparse, 3 = default, 10 = heavy, 50 = blizzard)")
