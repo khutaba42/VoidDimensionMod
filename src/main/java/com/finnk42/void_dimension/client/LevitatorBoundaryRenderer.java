@@ -19,8 +19,8 @@ import java.util.List;
 
 /**
  * Draws a wireframe box around each active levitator field so players can
- * see exactly where the net ends — one block tall, sitting on the net
- * plane, in the levitator's signature cyan.
+ * see exactly where the net ends — one block tall, its top edge resting on
+ * the net plane (at the player's feet), in the levitator's signature cyan.
  *
  * Toggleable in-game: Mods -> Void Dimension -> Config -> Levitator ->
  * "Show Field Boundary".
@@ -30,7 +30,11 @@ public final class LevitatorBoundaryRenderer {
 
     private LevitatorBoundaryRenderer() {}
 
-    private static final double BOUNDARY_HEIGHT = 1.0;  // wall band height above the net plane
+    private static final double BOUNDARY_HEIGHT = 1.0;  // wall band height
+    // Vertical shift of the band relative to the net plane. -1.0 drops it one
+    // block so its top edge rests on the plane (feet height) instead of rising
+    // up around the standing player. Purely visual — no effect on net physics.
+    private static final double BOUNDARY_Y_OFFSET = -1.0;
     private static final double RENDER_DISTANCE = 192;  // skip fields whose edge is further than this
 
     // Levitator cyan (matches the field particles)
@@ -60,9 +64,10 @@ public final class LevitatorBoundaryRenderer {
             if (Math.abs(f.cx() - cam.x) > f.range() + RENDER_DISTANCE
                     || Math.abs(f.cz() - cam.z) > f.range() + RENDER_DISTANCE) continue;
 
+            double baseY = f.netY() + BOUNDARY_Y_OFFSET;
             LevelRenderer.renderLineBox(poseStack, lines,
-                    f.cx() - f.range(), f.netY(), f.cz() - f.range(),
-                    f.cx() + f.range(), f.netY() + BOUNDARY_HEIGHT, f.cz() + f.range(),
+                    f.cx() - f.range(), baseY, f.cz() - f.range(),
+                    f.cx() + f.range(), baseY + BOUNDARY_HEIGHT, f.cz() + f.range(),
                     RED, GREEN, BLUE, ALPHA);
         }
 
