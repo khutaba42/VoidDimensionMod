@@ -106,7 +106,7 @@ public class VoidMonolithBlock extends BaseEntityBlock {
             if (state.getValue(ACTIVE)) {
                 BlockEntity be = level.getBlockEntity(pos);
                 if (be instanceof VoidMonolithBlockEntity monolithBE) {
-                    monolithBE.setChunksForced(serverLevel, true);
+                    monolithBE.applyChunkForcing(serverLevel, true);
                 }
             }
         }
@@ -194,7 +194,7 @@ public class VoidMonolithBlock extends BaseEntityBlock {
             if (level instanceof ServerLevel serverLevel) {
                 BlockEntity be = level.getBlockEntity(pos);
                 if (be instanceof VoidMonolithBlockEntity monolithBE) {
-                    monolithBE.setChunksForced(serverLevel, false);
+                    monolithBE.applyChunkForcing(serverLevel, false);
                 }
             }
         }

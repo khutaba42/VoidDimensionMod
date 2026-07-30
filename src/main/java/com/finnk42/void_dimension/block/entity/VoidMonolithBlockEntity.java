@@ -16,11 +16,20 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import org.jetbrains.annotations.Nullable;
 
 public class VoidMonolithBlockEntity extends BlockEntity {
 
     private int augmentLevel = 0;
+
+    // Exact chunk positions (packed longs) this monolith currently force-loads.
+    // Persisted so removal releases precisely what was acquired, regardless of any
+    // later config or augment change. Cross-monolith reference counting lives in
+    // MonolithChunkLoader, so overlapping fields never cancel each other out.
+    private final LongOpenHashSet forcedChunks = new LongOpenHashSet();
 
     public VoidMonolithBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.VOID_MONOLITH_BE.get(), pos, state);
@@ -41,17 +50,15 @@ public class VoidMonolithBlockEntity extends BlockEntity {
             return false;
         }
 
-        // If active (in void dimension), unforce old chunk pattern before changing level
-        if (level instanceof ServerLevel serverLevel && getBlockState().getValue(VoidMonolithBlock.ACTIVE)) {
-            setChunksForced(serverLevel, false);
-        }
-
         augmentLevel++;
         setChanged();
 
-        // Force-load the new, larger chunk pattern
+        // Re-apply forcing for the now-larger ring. applyChunkForcing diffs against
+        // the chunks we already hold, so only the new outer ring is acquired (inner
+        // chunks are never dropped), and reference counting keeps overlapping
+        // monoliths safe.
         if (level instanceof ServerLevel serverLevel && getBlockState().getValue(VoidMonolithBlock.ACTIVE)) {
-            setChunksForced(serverLevel, true);
+            applyChunkForcing(serverLevel, true);
         }
 
         // Sync to clients so particles update
@@ -65,18 +72,49 @@ public class VoidMonolithBlockEntity extends BlockEntity {
     // ── Chunk Force-Loading ──
 
     /**
-     * Force or unforce all chunks in the monolith's radius.
-     * Radius 0 = just the chunk it sits in, 1 = 3×3, 2 = 5×5, etc.
+     * Reconcile this monolith's force-loaded chunks with what it should hold.
+     * The exact set it currently holds is tracked in {@link #forcedChunks} and
+     * persisted, so releasing always matches what was acquired even if the config
+     * radius changed in between (no leaks). All (un)forcing goes through
+     * {@link MonolithChunkLoader}, a per-level reference counter, so overlapping
+     * monoliths never release a chunk another one still needs.
+     *
+     * @param active true = hold the ring for the current radius; false = release all.
      */
-    public void setChunksForced(ServerLevel serverLevel, boolean forced) {
-        int radius = Config.MONOLITH_BASE_CHUNK_RADIUS.get() + augmentLevel;
-        ChunkPos center = new ChunkPos(worldPosition);
-
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                serverLevel.setChunkForced(center.x + dx, center.z + dz, forced);
+    public void applyChunkForcing(ServerLevel serverLevel, boolean active) {
+        LongOpenHashSet target = new LongOpenHashSet();
+        if (active) {
+            int radius = Config.MONOLITH_BASE_CHUNK_RADIUS.get() + augmentLevel;
+            ChunkPos center = new ChunkPos(worldPosition);
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    target.add(ChunkPos.asLong(center.x + dx, center.z + dz));
+                }
             }
         }
+
+        MonolithChunkLoader tracker = MonolithChunkLoader.get(serverLevel);
+
+        // Release chunks we hold but no longer need.
+        LongIterator held = forcedChunks.iterator();
+        while (held.hasNext()) {
+            long c = held.nextLong();
+            if (!target.contains(c)) {
+                tracker.unforce(serverLevel, c);
+            }
+        }
+        // Acquire chunks we need but don't hold yet.
+        LongIterator wanted = target.iterator();
+        while (wanted.hasNext()) {
+            long c = wanted.nextLong();
+            if (!forcedChunks.contains(c)) {
+                tracker.force(serverLevel, c);
+            }
+        }
+
+        forcedChunks.clear();
+        forcedChunks.addAll(target);
+        setChanged();
     }
 
     // ── Client-side Tick (Particles) ──
@@ -129,12 +167,17 @@ public class VoidMonolithBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("AugmentLevel", augmentLevel);
+        tag.putLongArray("ForcedChunks", forcedChunks.toLongArray());
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         augmentLevel = tag.getInt("AugmentLevel");
+        forcedChunks.clear();
+        for (long c : tag.getLongArray("ForcedChunks")) {
+            forcedChunks.add(c);
+        }
     }
 
     // ── Client Sync ──

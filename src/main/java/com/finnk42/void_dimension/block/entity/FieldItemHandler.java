@@ -57,7 +57,12 @@ public final class FieldItemHandler {
         }
 
         // ── Capture new items entering from above ──
-        if (!captured && be.inHoriz(item) && vel.y < 0 && y <= top + 0.1 && y >= bot - 0.5) {
+        // Include a plane-crossing test (previous Y above the net, current Y below it)
+        // so items falling fast enough to skip the [bot-0.5, top+0.1] window in a
+        // single tick are still caught instead of tunnelling through into the void.
+        boolean crossedTop = item.yo >= top && y < top;
+        boolean inWindow   = y <= top + 0.1 && y >= bot - 0.5;
+        if (!captured && be.inHoriz(item) && vel.y < 0 && (inWindow || crossedTop)) {
             be.addCaptured(id);
             captured = true;
         }

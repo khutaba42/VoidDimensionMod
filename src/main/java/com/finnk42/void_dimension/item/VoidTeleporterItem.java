@@ -91,21 +91,21 @@ public class VoidTeleporterItem extends Item {
     // based on their UUID. This prevents players from spawning on top of each other.
     private BlockPos getPlayerSpawnPos(ServerPlayer player) {
         int threshold = Config.MULTIPLAYER_PLAYER_THRESHOLD.get();
-        int playerCount = player.getServer().getPlayerCount();
 
-        // If below the threshold, everyone spawns at the default location
-        if (playerCount < threshold) {
+        // Below the threshold (e.g. solo), everyone shares the default location.
+        if (player.getServer().getPlayerCount() < threshold) {
             return new BlockPos(0, 100, 0);
         }
 
-        // Use the player's UUID hash to determine a unique, deterministic offset
+        // Otherwise give each player a deterministic cell keyed to their FULL UUID
+        // (independent of who is currently online, so the spot is stable across
+        // trips). A 4096x4096 grid makes collisions negligible for any realistic
+        // server, and |coord| = 2047 * offset stays inside the world border.
         int offset = Config.MULTIPLAYER_SPAWN_OFFSET.get();
-        long uuidHash = player.getUUID().getLeastSignificantBits();
-        // Use modular arithmetic to create a grid. We limit to a reasonable range.
-        int gridIndex = (int) (Math.abs(uuidHash) % 1000);
-        int gridSize = 32; // 32x32 grid of possible spawn locations
-        int gridX = (gridIndex % gridSize) - (gridSize / 2);
-        int gridZ = (gridIndex / gridSize) - (gridSize / 2);
+        long h = (player.getUUID().getMostSignificantBits()
+                ^ player.getUUID().getLeastSignificantBits()) * 0x9E3779B97F4A7C15L;
+        int gridX = (int) (h & 0xFFF) - 2048;          // -2048..2047
+        int gridZ = (int) ((h >>> 12) & 0xFFF) - 2048; // -2048..2047
 
         return new BlockPos(gridX * offset, 100, gridZ * offset);
     }
