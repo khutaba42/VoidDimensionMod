@@ -31,7 +31,11 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public class VoidMonolithBlock extends BaseEntityBlock {
@@ -45,6 +49,12 @@ public class VoidMonolithBlock extends BaseEntityBlock {
 
     // Define the custom state property
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
+
+    // Collision/selection shape roughly matching the obelisk's base + shaft. The
+    // model tapers up past the block ceiling (y 16); that upper part is decorative.
+    private static final VoxelShape SHAPE = Shapes.or(
+            Block.box(3, 0, 3, 13, 3, 13),
+            Block.box(4, 3, 4, 12, 16, 12));
 
     @SuppressWarnings("null")
     public VoidMonolithBlock(Properties properties) {
@@ -65,6 +75,12 @@ public class VoidMonolithBlock extends BaseEntityBlock {
     @Override
     protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL; // BaseEntityBlock defaults to INVISIBLE, so we override
+    }
+
+    @SuppressWarnings("null")
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPE;
     }
 
     // Check the dimension BEFORE the block is officially placed to determine its state

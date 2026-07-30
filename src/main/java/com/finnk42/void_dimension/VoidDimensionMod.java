@@ -48,7 +48,8 @@ public class VoidDimensionMod {
             .mapColor(MapColor.COLOR_LIGHT_GRAY)
             .strength(5.0f, 1200.0f)
             .lightLevel((state) -> state.getValue(VoidMonolithBlock.ACTIVE) ? 15 : 0)
-            .sound(SoundType.AMETHYST))
+            .sound(SoundType.AMETHYST)
+            .noOcclusion())
     );
     // Register the Item for the Monolith so it can be in your inventory
     @SuppressWarnings("null")

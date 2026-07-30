@@ -1,0 +1,57 @@
+{
+  "textures": {
+    "particle": "#all",
+    "all": "void_dimension:block/void_monolith_inactive"
+  },
+  "display": {
+    "gui":                   { "rotation": [30, 225, 0], "translation": [0, -2.5, 0], "scale": [0.5, 0.5, 0.5] },
+    "ground":                { "rotation": [0, 0, 0],     "translation": [0, 2, 0],    "scale": [0.25, 0.25, 0.25] },
+    "fixed":                 { "rotation": [0, 180, 0],   "translation": [0, -2, 0],   "scale": [0.5, 0.5, 0.5] },
+    "thirdperson_righthand": { "rotation": [75, 45, 0],   "translation": [0, 2, 0],    "scale": [0.375, 0.375, 0.375] },
+    "thirdperson_lefthand":  { "rotation": [75, 45, 0],   "translation": [0, 2, 0],    "scale": [0.375, 0.375, 0.375] },
+    "firstperson_righthand": { "rotation": [0, 45, 0],    "translation": [0, 0, 0],    "scale": [0.4, 0.4, 0.4] },
+    "firstperson_lefthand":  { "rotation": [0, 225, 0],   "translation": [0, 0, 0],    "scale": [0.4, 0.4, 0.4] }
+  },
+  "elements": [
+    {
+      "name": "base",
+      "from": [3, 0, 3],
+      "to": [13, 3, 13],
+      "faces": {
+        "north": {"texture": "#all"}, "south": {"texture": "#all"},
+        "east":  {"texture": "#all"}, "west":  {"texture": "#all"},
+        "up":    {"texture": "#all"}, "down":  {"texture": "#all"}
+      }
+    },
+    {
+      "name": "shaft",
+      "from": [4, 3, 4],
+      "to": [12, 15, 12],
+      "faces": {
+        "north": {"texture": "#all"}, "south": {"texture": "#all"},
+        "east":  {"texture": "#all"}, "west":  {"texture": "#all"},
+        "up":    {"texture": "#all"}, "down":  {"texture": "#all"}
+      }
+    },
+    {
+      "name": "taper",
+      "from": [5, 15, 5],
+      "to": [11, 21, 11],
+      "faces": {
+        "north": {"texture": "#all"}, "south": {"texture": "#all"},
+        "east":  {"texture": "#all"}, "west":  {"texture": "#all"},
+        "up":    {"texture": "#all"}, "down":  {"texture": "#all"}
+      }
+    },
+    {
+      "name": "tip",
+      "from": [6, 21, 6],
+      "to": [10, 25, 10],
+      "faces": {
+        "north": {"texture": "#all"}, "south": {"texture": "#all"},
+        "east":  {"texture": "#all"}, "west":  {"texture": "#all"},
+        "up":    {"texture": "#all"}, "down":  {"texture": "#all"}
+      }
+    }
+  ]
+}
