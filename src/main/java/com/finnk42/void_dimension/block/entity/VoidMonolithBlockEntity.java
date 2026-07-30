@@ -6,7 +6,6 @@ import com.finnk42.void_dimension.init.ModBlockEntities;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -129,10 +128,10 @@ public class VoidMonolithBlockEntity extends BlockEntity {
 
         if (!Config.MONOLITH_PARTICLES_ENABLED.get()) return;
 
-        // Particle intensity scales with augmentation level
+        // Number of orbiting "arms" scales gently with augmentation level.
         int particleCount = 1 + be.augmentLevel;
 
-        // Slow orbit of dark void particles around the block
+        // Slow orbit of void dust around the block, tinted black / gray / white.
         long gameTime = level.getGameTime();
         for (int i = 0; i < particleCount; i++) {
             double angle = (gameTime * 0.05) + (i * (Math.PI * 2.0 / particleCount));
@@ -141,30 +140,19 @@ public class VoidMonolithBlockEntity extends BlockEntity {
             double y = pos.getY() + 0.5 + (Math.sin(gameTime * 0.03 + i) * 0.4);
             double z = pos.getZ() + 0.5 + radius * Math.sin(angle);
 
-            // Dark void dust
-            net.minecraft.core.particles.DustParticleOptions darkDust =
-                    new net.minecraft.core.particles.DustParticleOptions(
-                            new org.joml.Vector3f(0.1F, 0.1F, 0.15F), 1.2F);
-            level.addParticle(darkDust, x, y, z, 0, 0.01, 0);
+            level.addParticle(randomVoidDust(level), x, y, z, 0, 0.01, 0);
         }
+    }
 
-        // Occasional end rod spark at higher levels
-        if (be.augmentLevel >= 2 && level.random.nextInt(10) == 0) {
-            level.addParticle(ParticleTypes.END_ROD,
-                    pos.getX() + 0.5 + (level.random.nextDouble() - 0.5) * 1.5,
-                    pos.getY() + 0.5 + level.random.nextDouble(),
-                    pos.getZ() + 0.5 + (level.random.nextDouble() - 0.5) * 1.5,
-                    0, 0.02, 0);
-        }
-
-        // Reverse portal particles at max level
-        if (be.augmentLevel >= Config.MONOLITH_MAX_AUGMENT_LEVEL.get() && level.random.nextInt(5) == 0) {
-            level.addParticle(ParticleTypes.REVERSE_PORTAL,
-                    pos.getX() + 0.5 + (level.random.nextDouble() - 0.5),
-                    pos.getY() + 1.2,
-                    pos.getZ() + 0.5 + (level.random.nextDouble() - 0.5),
-                    0, -0.05, 0);
-        }
+    // Black / gray / white void dust, picked at random so the orbit is a mix of shades.
+    private static net.minecraft.core.particles.DustParticleOptions randomVoidDust(Level level) {
+        float shade = switch (level.random.nextInt(3)) {
+            case 0 -> 0.08F;  // near-black
+            case 1 -> 0.55F;  // gray
+            default -> 0.95F; // white
+        };
+        return new net.minecraft.core.particles.DustParticleOptions(
+                new org.joml.Vector3f(shade, shade, shade), 1.2F);
     }
 
     // ── NBT Save / Load ──
