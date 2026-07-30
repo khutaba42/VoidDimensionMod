@@ -1,0 +1,23 @@
+{
+  "parent": "void_dimension:monolithic_power",
+  "display": {
+    "icon": {
+      "id": "minecraft:echo_shard"
+    },
+    "title": "Echo Enhancement",
+    "description": "Use an Echo Shard to augment a Void block.",
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "augmented": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "augmented"
+    ]
+  ]
+}

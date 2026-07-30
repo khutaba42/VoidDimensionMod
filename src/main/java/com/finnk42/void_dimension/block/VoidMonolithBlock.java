@@ -133,6 +133,15 @@ public class VoidMonolithBlock extends BaseEntityBlock {
                         player.displayClientMessage(
                                 Component.literal("Monolith augmented to level " + monolithBE.getAugmentLevel() + " (" + chunkCount + " chunks forced)")
                                         .withStyle(ChatFormatting.DARK_PURPLE), true);
+                        // Grant the "Echo Enhancement" advancement (impossible-triggered, awarded from code)
+                        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                            net.minecraft.advancements.AdvancementHolder advancement = serverPlayer.getServer().getAdvancements()
+                                    .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                                            com.finnk42.void_dimension.VoidDimensionMod.MODID, "augment_block"));
+                            if (advancement != null) {
+                                serverPlayer.getAdvancements().award(advancement, "augmented");
+                            }
+                        }
                     } else {
                         player.displayClientMessage(
                                 Component.literal("Monolith is at maximum augmentation")

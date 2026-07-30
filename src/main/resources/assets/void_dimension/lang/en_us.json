@@ -33,10 +33,6 @@
 
   "void_dimension.configgui.section.monolith": "Monolith",
   "void_dimension.configgui.section.monolith.tooltip": "Void Monolith block settings",
-  "void_dimension.configgui.monolithLightLevel": "Light Level",
-  "void_dimension.configgui.monolithLightLevel.tooltip": "How bright the monolith is when active (0-15).",
-  "void_dimension.configgui.monolithHardness": "Hardness",
-  "void_dimension.configgui.monolithHardness.tooltip": "The mining hardness of the monolith.",
   "void_dimension.configgui.monolithParticles": "Ambient Particles",
   "void_dimension.configgui.monolithParticles.tooltip": "Whether the monolith emits ambient particles when active.",
   "void_dimension.configgui.monolithMaxAugment": "Max Augment Level",

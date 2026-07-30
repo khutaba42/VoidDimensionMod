@@ -12,8 +12,11 @@ displayName="${mod_name}"
 logoFile="logo.png"
 authors="FinnK42"
 description='''
-Adds a new, dark, and empty void dimension to the game. 
-Construct the teleporter item, build in the emptiness, and use it to your own advantage.
+Adds a dark, empty void dimension: a private pocket of space to build in.
+Craft the Void Teleporter to travel there and back. Anchor the world with Void
+Monoliths - force-loaded chunks you can augment using Echo Shards - and stay above
+the endless drop with the Void Levitator, a catch-net you can charge up and launch
+from. Everything is tunable from the in-game config screen.
 '''
 
 [[dependencies.${mod_id}]]

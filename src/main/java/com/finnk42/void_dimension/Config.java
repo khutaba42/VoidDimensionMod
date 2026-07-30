@@ -12,8 +12,6 @@ public class Config {
     private static final String LANG = "void_dimension.configgui.";
 
     // ── Monolith Settings ──
-    public static final ModConfigSpec.IntValue MONOLITH_LIGHT_LEVEL;
-    public static final ModConfigSpec.DoubleValue MONOLITH_STRENGTH;
     public static final ModConfigSpec.BooleanValue MONOLITH_PARTICLES_ENABLED;
     public static final ModConfigSpec.IntValue MONOLITH_MAX_AUGMENT_LEVEL;
     public static final ModConfigSpec.IntValue MONOLITH_BASE_CHUNK_RADIUS;
@@ -37,16 +35,6 @@ public class Config {
     static {
         // ── Monolith ──
         BUILDER.translation(LANG + "section.monolith").push("Monolith Settings");
-
-        MONOLITH_LIGHT_LEVEL = BUILDER
-                .comment("How bright the monolith is when active (0-15)")
-                .translation(LANG + "monolithLightLevel")
-                .defineInRange("lightLevel", 15, 0, 15);
-
-        MONOLITH_STRENGTH = BUILDER
-                .comment("The mining hardness of the monolith")
-                .translation(LANG + "monolithHardness")
-                .defineInRange("hardness", 5.0, 0.1, 100.0);
 
         MONOLITH_PARTICLES_ENABLED = BUILDER
                 .comment("Whether the monolith should emit ambient particles when active")
