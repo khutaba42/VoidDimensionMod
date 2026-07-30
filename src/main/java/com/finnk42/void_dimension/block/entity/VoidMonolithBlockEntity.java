@@ -68,6 +68,31 @@ public class VoidMonolithBlockEntity extends BlockEntity {
         return true;
     }
 
+    /**
+     * Step the augment level back down by one, releasing the outer ring of forced
+     * chunks. Returns false if already un-augmented (level 0).
+     */
+    public boolean deAugment() {
+        if (augmentLevel <= 0) {
+            return false;
+        }
+
+        augmentLevel--;
+        setChanged();
+
+        // Re-apply forcing for the now-smaller ring; applyChunkForcing releases the
+        // chunks that are no longer covered (reference-counted, so overlap-safe).
+        if (level instanceof ServerLevel serverLevel && getBlockState().getValue(VoidMonolithBlock.ACTIVE)) {
+            applyChunkForcing(serverLevel, true);
+        }
+
+        if (level != null && !level.isClientSide()) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+
+        return true;
+    }
+
     // ── Chunk Force-Loading ──
 
     /**

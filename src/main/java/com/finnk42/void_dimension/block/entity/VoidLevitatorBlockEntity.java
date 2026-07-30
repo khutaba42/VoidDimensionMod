@@ -29,7 +29,7 @@ import java.util.Set;
 public class VoidLevitatorBlockEntity extends BlockEntity {
 
     // ══════════════════════════════════════════════════════════════
-    //  Range Tiers (Echo Shard upgrades)
+    //  Range Tiers (Amethyst Shard upgrades)
     //
     //  0 shards  ->  4 each side  ( 9x9)
     //  1 shard   -> 16 each side (33x33)
@@ -56,10 +56,20 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
     public int  getRange()     { return TIER_HALF_WIDTHS[shardTier]; }
     public int  getDiameter()  { return TIER_HALF_WIDTHS[shardTier] * 2; }
 
-    /** Consume one echo shard to upgrade the tier.  Returns false at max. */
+    /** Consume one amethyst shard to upgrade the tier.  Returns false at max. */
     public boolean addShard() {
         if (shardTier >= MAX_TIER) return false;
         shardTier++;
+        setChanged();
+        if (level != null && !level.isClientSide())
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        return true;
+    }
+
+    /** Drop one tier back down, refunding a shard.  Returns false at base tier 0. */
+    public boolean removeShard() {
+        if (shardTier <= 0) return false;
+        shardTier--;
         setChanged();
         if (level != null && !level.isClientSide())
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);

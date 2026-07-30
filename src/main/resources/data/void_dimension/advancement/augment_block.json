@@ -2,10 +2,10 @@
   "parent": "void_dimension:monolithic_power",
   "display": {
     "icon": {
-      "id": "minecraft:echo_shard"
+      "id": "minecraft:amethyst_shard"
     },
-    "title": "Echo Enhancement",
-    "description": "Use an Echo Shard to augment a Void block.",
+    "title": "Crystal Resonance",
+    "description": "Use an Amethyst Shard to augment a Void block.",
     "frame": "goal",
     "show_toast": true,
     "announce_to_chat": true

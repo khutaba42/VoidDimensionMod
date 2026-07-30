@@ -128,17 +128,17 @@ public class VoidMonolithBlock extends BaseEntityBlock {
         }
     }
 
-    // ── Interaction: Augment with Echo Shards ──
+    // ── Interaction: Augment with Amethyst Shards ──
 
     @SuppressWarnings("null")
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (stack.is(Items.ECHO_SHARD)) {
+        if (stack.is(Items.AMETHYST_SHARD)) {
             if (!level.isClientSide()) {
                 BlockEntity be = level.getBlockEntity(pos);
                 if (be instanceof VoidMonolithBlockEntity monolithBE) {
                     if (monolithBE.augment()) {
-                        // Consume one echo shard
+                        // Consume one amethyst shard
                         if (!player.isCreative()) {
                             stack.shrink(1);
                         }
@@ -149,7 +149,7 @@ public class VoidMonolithBlock extends BaseEntityBlock {
                         player.displayClientMessage(
                                 Component.literal("Monolith augmented to level " + monolithBE.getAugmentLevel() + " (" + chunkCount + " chunks forced)")
                                         .withStyle(ChatFormatting.DARK_PURPLE), true);
-                        // Grant the "Echo Enhancement" advancement (impossible-triggered, awarded from code)
+                        // Grant the "Crystal Resonance" advancement (impossible-triggered, awarded from code)
                         if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
                             net.minecraft.advancements.AdvancementHolder advancement = serverPlayer.getServer().getAdvancements()
                                     .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
@@ -170,7 +170,7 @@ public class VoidMonolithBlock extends BaseEntityBlock {
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
-    // ── Right-click without echo shard: show info ──
+    // ── Right-click: sneak to de-augment (refund a shard), otherwise show info ──
 
     @SuppressWarnings("null")
     @Override
@@ -178,6 +178,28 @@ public class VoidMonolithBlock extends BaseEntityBlock {
         if (!level.isClientSide()) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof VoidMonolithBlockEntity monolithBE) {
+                // Sneak + empty hand steps one augment level back down and refunds a shard.
+                if (player.isShiftKeyDown()) {
+                    if (monolithBE.deAugment()) {
+                        if (!player.isCreative()) {
+                            ItemStack refund = new ItemStack(Items.AMETHYST_SHARD);
+                            if (!player.getInventory().add(refund)) {
+                                player.drop(refund, false);
+                            }
+                        }
+                        level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.BLOCKS, 1.0F, 0.8F + (monolithBE.getAugmentLevel() * 0.1F));
+                        int r = Config.MONOLITH_BASE_CHUNK_RADIUS.get() + monolithBE.getAugmentLevel();
+                        player.displayClientMessage(
+                                Component.literal("Monolith de-augmented to level " + monolithBE.getAugmentLevel()
+                                        + " (" + ((r * 2 + 1) * (r * 2 + 1)) + " chunks forced)")
+                                        .withStyle(ChatFormatting.DARK_PURPLE), true);
+                    } else {
+                        player.displayClientMessage(Component.literal("Monolith is not augmented")
+                                .withStyle(ChatFormatting.RED), true);
+                    }
+                    return InteractionResult.sidedSuccess(level.isClientSide());
+                }
+
                 boolean active = state.getValue(ACTIVE);
                 int augLevel = monolithBE.getAugmentLevel();
                 int radius = Config.MONOLITH_BASE_CHUNK_RADIUS.get() + augLevel;
@@ -211,6 +233,11 @@ public class VoidMonolithBlock extends BaseEntityBlock {
                 BlockEntity be = level.getBlockEntity(pos);
                 if (be instanceof VoidMonolithBlockEntity monolithBE) {
                     monolithBE.applyChunkForcing(serverLevel, false);
+                    // Refund the amethyst shards invested in augmentation.
+                    int invested = monolithBE.getAugmentLevel();
+                    if (invested > 0) {
+                        popResource(serverLevel, pos, new ItemStack(Items.AMETHYST_SHARD, invested));
+                    }
                 }
             }
         }

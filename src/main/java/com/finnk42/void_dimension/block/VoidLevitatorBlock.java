@@ -88,17 +88,17 @@ public class VoidLevitatorBlock extends BaseEntityBlock {
         }
     }
 
-    // ── Interaction: Augment with Echo Shards ──
+    // ── Interaction: Upgrade with Amethyst Shards ──
 
     @SuppressWarnings("null")
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (stack.is(Items.ECHO_SHARD)) {
+        if (stack.is(Items.AMETHYST_SHARD)) {
             if (!level.isClientSide()) {
                 BlockEntity be = level.getBlockEntity(pos);
                 if (be instanceof VoidLevitatorBlockEntity levitatorBE) {
                     if (levitatorBE.addShard()) {
-                        // Consume one echo shard
+                        // Consume one amethyst shard
                         if (!player.isCreative()) {
                             stack.shrink(1);
                         }
@@ -120,7 +120,7 @@ public class VoidLevitatorBlock extends BaseEntityBlock {
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
-    // ── Right-click without echo shard: show info ──
+    // ── Right-click: sneak to downgrade (refund a shard), otherwise show info ──
 
     @SuppressWarnings("null")
     @Override
@@ -128,6 +128,27 @@ public class VoidLevitatorBlock extends BaseEntityBlock {
         if (!level.isClientSide()) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof VoidLevitatorBlockEntity levitatorBE) {
+                // Sneak + empty hand steps one tier back down and refunds a shard.
+                if (player.isShiftKeyDown()) {
+                    if (levitatorBE.removeShard()) {
+                        if (!player.isCreative()) {
+                            ItemStack refund = new ItemStack(Items.AMETHYST_SHARD);
+                            if (!player.getInventory().add(refund)) {
+                                player.drop(refund, false);
+                            }
+                        }
+                        int dd = levitatorBE.getDiameter();
+                        level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.BLOCKS, 1.0F, 1.0F + (levitatorBE.getShardTier() * 0.15F));
+                        player.displayClientMessage(
+                                Component.literal("Levitator downgraded to tier " + levitatorBE.getShardTier() + " (" + dd + "×" + dd + " range)")
+                                        .withStyle(ChatFormatting.AQUA), true);
+                    } else {
+                        player.displayClientMessage(Component.literal("Levitator is at base tier")
+                                .withStyle(ChatFormatting.RED), true);
+                    }
+                    return InteractionResult.sidedSuccess(level.isClientSide());
+                }
+
                 boolean active = state.getValue(ACTIVE);
                 int tier = levitatorBE.getShardTier();
                 int d = levitatorBE.getDiameter();
@@ -151,6 +172,11 @@ public class VoidLevitatorBlock extends BaseEntityBlock {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof VoidLevitatorBlockEntity levitatorBE) {
                 levitatorBE.releaseAll();
+                // Refund the amethyst shards invested in tier upgrades.
+                int invested = levitatorBE.getShardTier();
+                if (invested > 0) {
+                    popResource(level, pos, new ItemStack(Items.AMETHYST_SHARD, invested));
+                }
             }
         }
         super.onRemove(state, level, pos, newState, isMoving);
