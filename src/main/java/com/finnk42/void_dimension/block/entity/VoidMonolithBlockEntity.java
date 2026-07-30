@@ -128,22 +128,20 @@ public class VoidMonolithBlockEntity extends BlockEntity {
 
         if (!Config.MONOLITH_PARTICLES_ENABLED.get()) return;
 
-        // Number of orbiting "arms" scales gently with augmentation level.
-        int particleCount = 1 + be.augmentLevel;
-
-        // Slow orbit of dark-gray void dust around the block.
+        // Three dark-purple motes orbiting the monolith in sync, evenly spaced 120 apart.
         long gameTime = level.getGameTime();
-        net.minecraft.core.particles.DustParticleOptions darkGrayDust =
+        net.minecraft.core.particles.DustParticleOptions darkPurpleDust =
                 new net.minecraft.core.particles.DustParticleOptions(
-                        new org.joml.Vector3f(0.3F, 0.3F, 0.3F), 1.2F);
-        for (int i = 0; i < particleCount; i++) {
-            double angle = (gameTime * 0.05) + (i * (Math.PI * 2.0 / particleCount));
-            double radius = 1.0 + (be.augmentLevel * 0.15);
-            double x = pos.getX() + 0.5 + radius * Math.cos(angle);
-            double y = pos.getY() + 0.5 + (Math.sin(gameTime * 0.03 + i) * 0.4);
-            double z = pos.getZ() + 0.5 + radius * Math.sin(angle);
+                        new org.joml.Vector3f(0.32F, 0.05F, 0.45F), 1.2F);
 
-            level.addParticle(darkGrayDust, x, y, z, 0, 0.01, 0);
+        double spin = gameTime * 0.05;                                // shared angle -> orbit together
+        double radius = 1.0 + (be.augmentLevel * 0.15);
+        double y = pos.getY() + 0.5 + Math.sin(gameTime * 0.03) * 0.3; // shared bob -> stay a rigid triangle
+        for (int i = 0; i < 3; i++) {
+            double angle = spin + i * (Math.PI * 2.0 / 3.0);
+            double x = pos.getX() + 0.5 + radius * Math.cos(angle);
+            double z = pos.getZ() + 0.5 + radius * Math.sin(angle);
+            level.addParticle(darkPurpleDust, x, y, z, 0.0, 0.0, 0.0);
         }
     }
 
