@@ -131,8 +131,11 @@ public class VoidMonolithBlockEntity extends BlockEntity {
         // Number of orbiting "arms" scales gently with augmentation level.
         int particleCount = 1 + be.augmentLevel;
 
-        // Slow orbit of void dust around the block, tinted black / gray / white.
+        // Slow orbit of dark-gray void dust around the block.
         long gameTime = level.getGameTime();
+        net.minecraft.core.particles.DustParticleOptions darkGrayDust =
+                new net.minecraft.core.particles.DustParticleOptions(
+                        new org.joml.Vector3f(0.3F, 0.3F, 0.3F), 1.2F);
         for (int i = 0; i < particleCount; i++) {
             double angle = (gameTime * 0.05) + (i * (Math.PI * 2.0 / particleCount));
             double radius = 1.0 + (be.augmentLevel * 0.15);
@@ -140,19 +143,8 @@ public class VoidMonolithBlockEntity extends BlockEntity {
             double y = pos.getY() + 0.5 + (Math.sin(gameTime * 0.03 + i) * 0.4);
             double z = pos.getZ() + 0.5 + radius * Math.sin(angle);
 
-            level.addParticle(randomVoidDust(level), x, y, z, 0, 0.01, 0);
+            level.addParticle(darkGrayDust, x, y, z, 0, 0.01, 0);
         }
-    }
-
-    // Black / gray / white void dust, picked at random so the orbit is a mix of shades.
-    private static net.minecraft.core.particles.DustParticleOptions randomVoidDust(Level level) {
-        float shade = switch (level.random.nextInt(3)) {
-            case 0 -> 0.08F;  // near-black
-            case 1 -> 0.55F;  // gray
-            default -> 0.95F; // white
-        };
-        return new net.minecraft.core.particles.DustParticleOptions(
-                new org.joml.Vector3f(shade, shade, shade), 1.2F);
     }
 
     // ── NBT Save / Load ──
