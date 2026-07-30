@@ -128,11 +128,11 @@ public class VoidMonolithBlockEntity extends BlockEntity {
 
         if (!Config.MONOLITH_PARTICLES_ENABLED.get()) return;
 
-        // Three dark-purple motes orbiting the monolith in sync, evenly spaced 120 apart.
+        // Three blue motes orbiting the monolith in sync, evenly spaced 120 apart.
         long gameTime = level.getGameTime();
-        net.minecraft.core.particles.DustParticleOptions darkPurpleDust =
+        net.minecraft.core.particles.DustParticleOptions blueDust =
                 new net.minecraft.core.particles.DustParticleOptions(
-                        new org.joml.Vector3f(0.32F, 0.05F, 0.45F), 1.2F);
+                        new org.joml.Vector3f(0.15F, 0.32F, 0.72F), 1.2F);
 
         double spin = gameTime * 0.05;                                // shared angle -> orbit together
         double radius = 1.0 + (be.augmentLevel * 0.15);
@@ -141,7 +141,7 @@ public class VoidMonolithBlockEntity extends BlockEntity {
             double angle = spin + i * (Math.PI * 2.0 / 3.0);
             double x = pos.getX() + 0.5 + radius * Math.cos(angle);
             double z = pos.getZ() + 0.5 + radius * Math.sin(angle);
-            level.addParticle(darkPurpleDust, x, y, z, 0.0, 0.0, 0.0);
+            level.addParticle(blueDust, x, y, z, 0.0, 0.0, 0.0);
         }
     }
 

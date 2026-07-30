@@ -1,6 +1,7 @@
 {
   "parent": "void_dimension:block/void_monolith_obelisk",
   "textures": {
-    "all": "void_dimension:block/void_monolith_active"
+    "all": "void_dimension:block/void_monolith_active",
+    "top": "void_dimension:block/void_monolith_top_active"
   }
 }
