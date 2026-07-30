@@ -229,7 +229,11 @@ public class VoidLevitatorBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        shardTier = Math.min(tag.getInt("ShardTier"), MAX_TIER);
+        // Clamp to the valid tier range. Only out-of-range (corrupted/edited) NBT is
+        // affected — normal tiers 0..MAX_TIER pass through unchanged, so the upgrade
+        // mechanics are untouched; this just prevents a negative tier from indexing
+        // TIER_HALF_WIDTHS out of bounds and crashing on load.
+        shardTier = Math.max(0, Math.min(tag.getInt("ShardTier"), MAX_TIER));
     }
 
     // ── Client Sync ──
