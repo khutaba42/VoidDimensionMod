@@ -39,6 +39,8 @@
   "void_dimension.configgui.monolithMaxAugment.tooltip": "Maximum augmentation level; each level adds a ring of forced chunks.",
   "void_dimension.configgui.monolithChunkRadius": "Base Chunk Radius",
   "void_dimension.configgui.monolithChunkRadius.tooltip": "Chunk radius forced when not augmented (0 = just its own chunk).",
+  "void_dimension.configgui.monolithBoundarySeconds": "Force-Area Outline Time",
+  "void_dimension.configgui.monolithBoundarySeconds.tooltip": "Seconds the box around a monolith's force-loaded chunks stays visible after you right-click it (0 = always shown, never disappears).",
 
   "void_dimension.configgui.section.teleporter": "Teleporter",
   "void_dimension.configgui.section.teleporter.tooltip": "Void Teleporter item settings",

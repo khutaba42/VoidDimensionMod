@@ -121,6 +121,12 @@ public class VoidMonolithBlockEntity extends BlockEntity {
 
     public static void clientTick(Level level, BlockPos pos, BlockState state, VoidMonolithBlockEntity be) {
         if (!state.getValue(VoidMonolithBlock.ACTIVE)) return;
+
+        // Report to the client-side boundary renderer (must happen even when particles
+        // are off, so both the "always shown" mode and the click preview can find us).
+        com.finnk42.void_dimension.client.MonolithBoundaryRenderer
+                .registerActive(pos, be.getAugmentLevel(), level.getGameTime());
+
         if (!Config.MONOLITH_PARTICLES_ENABLED.get()) return;
 
         // Particle intensity scales with augmentation level

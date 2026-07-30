@@ -15,6 +15,7 @@ public class Config {
     public static final ModConfigSpec.BooleanValue MONOLITH_PARTICLES_ENABLED;
     public static final ModConfigSpec.IntValue MONOLITH_MAX_AUGMENT_LEVEL;
     public static final ModConfigSpec.IntValue MONOLITH_BASE_CHUNK_RADIUS;
+    public static final ModConfigSpec.IntValue MONOLITH_BOUNDARY_SECONDS;
 
     // ── Teleporter Settings ──
     public static final ModConfigSpec.BooleanValue ENABLE_TELEPORTER_GLOW;
@@ -50,6 +51,11 @@ public class Config {
                 .comment("Base chunk radius forced when not augmented (0 = just the chunk it is in)")
                 .translation(LANG + "monolithChunkRadius")
                 .defineInRange("baseChunkRadius", 0, 0, 2);
+
+        MONOLITH_BOUNDARY_SECONDS = BUILDER
+                .comment("Seconds the force-loaded area outline stays after right-clicking a monolith (0 = always shown, never fades)")
+                .translation(LANG + "monolithBoundarySeconds")
+                .defineInRange("boundaryDisplaySeconds", 5, 0, 300);
 
         BUILDER.pop();
 
